@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banana Paradise</title>
+<meta name="claude:search" content="A small 3D browser game where you move like a monkey using only your arms, by swiping on a phone or dragging a mouse. Explore a jungle with a Meet the Owner stage, golden throne and banana statue, find golden bananas and change your monkey's fur and hat.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffdf9e;font:14px system-ui,sans-serif;color:#3a240c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block}
+.pill{position:fixed;background:#fff3cf;border:2px solid #c78f1f;border-radius:14px;padding:6px 12px;font-weight:600}
+button{font:600 14px system-ui,sans-serif;color:#3a240c;cursor:pointer}
+#score{left:10px;top:10px}
+#menuBtn{right:10px;top:10px}
+#toast{left:50%;top:62px;transform:translateX(-50%);text-align:center;width:max-content;max-width:80%;display:none}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,88vw);max-height:84vh;overflow:auto;background:#fff3cf;border:3px solid #c78f1f;border-radius:18px;padding:16px;box-sizing:border-box;text-align:center}
+.panel h1{margin:0 0 6px;font-size:22px}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.panel button{background:#ffd34d;border:2px solid #a87112;border-radius:10px;padding:8px 12px}
+.sw{width:34px;height:34px;padding:0!important;border-radius:50%!important}
+.on{outline:3px solid #b3261e}
+</style>
+</head>
+<body>
+<div class="pill" id="score">🍌 0 / 5</div>
+<button class="pill" id="menuBtn">Menu</button>
+<div class="pill" id="toast"></div>
+<div class="panel" id="start">
+  <h1>🍌 Banana Paradise</h1>
+  <p><b>Your arms are your legs.</b></p>
+  <p>Phone: put a thumb on the <b>lower left</b> or <b>lower right</b> and swipe <b>down</b> to push off. Both thumbs = big jump. Swipe up to reach a wall, then hold still to grab. Drag the <b>top half</b> to look around.</p>
+  <p>Computer: left / right mouse drag = arms (lower screen), drag the top half to look, or use A and D.</p>
+  <button id="go">Play</button>
+</div>
+<div class="panel" id="menu" hidden>
+  <h1>Your monkey</h1>
+  <div>Fur</div><div class="row" id="furs"></div>
+  <div>Hat</div><div class="row" id="hats"></div>
+  <div class="row"><button id="meet">Go to the stage</button><button id="home">Respawn</button><button id="close">Close</button></div>
+  <p>Browser preview: single player. The mirror monkey by the spawn shows your look.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('start').textContent = 'The 3D library did not load. Check your connection and reload.'; throw new Error('no three'); }
+
+const V = THREE.Vector3;
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffdf9e);
+scene.fog = new THREE.Fog(0xffdf9e, 22, 55);
+const camera = new THREE.PerspectiveCamera(75, 1, 0.04, 90);
+camera.rotation.order = 'YXZ';
+scene.add(new THREE.HemisphereLight(0xfff2d0, 0x6b5a30, 0.85));
+const sun = new THREE.DirectionalLight(0xffe2ad, 0.65);
+sun.position.set(5, 10, 6);
+scene.add(sun);
+function resize(){
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 1 ? 92 : 75;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// ---------- world ----------
+const solids = [];
+const mats = new Map();
+const mat = (c, glow) => {
+  const k = c + ':' + (glow || 0);
+  if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({color:c, emissive:c, emissiveIntensity:glow || 0}));
+  return mats.get(k);
+};
+const cube = new THREE.BoxGeometry(1,1,1), ball = new THREE.SphereGeometry(0.5,14,10);
+function mesh(geo, c, x,y,z, sx,sy,sz, parent, glow){
+  const m = new THREE.Mesh(geo, mat(c, glow));
+  m.position.set(x,y,z); m.scale.set(sx,sy,sz); (parent || scene).add(m); return m;
+}
+function box(x,y,z, w,h,d, c, solid = true, glow){
+  if (solid) solids.push({min:new V(x-w/2,y-h/2,z-d/2), max:new V(x+w/2,y+h/2,z+d/2)});
+  return mesh(cube, c, x,y,z, w,h,d, scene, glow);
+}
+const orb = (x,y,z,sx,sy,sz,c,glow,parent) => mesh(ball, c, x,y,z, sx,sy,sz, parent, glow);
+function sign(text, x,y,z, w,h, color, bg, turn){
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = Math.round(1024*h/w);
+  const g = cv.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0,0,cv.width,cv.height);
+  const lines = text.split('\n');
+  let size = cv.height / lines.length * 0.7;
+  g.font = `800 ${size}px system-ui,sans-serif`;
+  const widest = Math.max(...lines.map(l => g.measureText(l).width));
+  if (widest > 970) size *= 970 / widest;
+  g.font = `800 ${size}px system-ui,sans-serif`;
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach((l,i) => g.fillText(l, 512, cv.height*(i+0.5)/lines.length));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+  m.position.set(x,y,z); m.rotation.y = turn || 0; scene.add(m); return m;
+}
+
+const WOOD=0xe0a94a, DARK=0x8a5a2b, GOLD=0xffc81f, RED=0xc0392f, LEAF=0x2f9a4a, GRASS=0x6fae3f, ROCK=0x8d8272;
+box(0,-0.5,0, 34,1,34, GRASS);
+box(0,-0.02,-5, 14,0.06,12, WOOD, false);
+for (const s of [-1,1]) { box(s*17,3,0, 1,6,34, DARK); box(0,3,s*17, 34,6,1, DARK); }
+
+// Stage, steps, throne and sign
+box(0,0.4,-9, 8,0.8,5, DARK);
+box(0,0.81,-9, 7.6,0.03,4.6, WOOD, false);
+box(0,0.14,-5.9, 2.4,0.28,0.5, WOOD);
+box(0,0.27,-6.3, 2.4,0.54,0.4, WOOD);
+box(0,0.83,-8.6, 1.4,0.02,3.8, RED, false);
+box(0,1.1,-10.4, 1.2,0.6,0.9, DARK);
+box(0,1.45,-10.35, 1,0.1,0.8, RED, false);
+box(0,2.1,-10.85, 1.3,1.8,0.2, GOLD, true, 0.25);
+for (const s of [-1,1]) { box(s*0.65,1.55,-10.4, 0.16,0.2,0.9, GOLD, true, 0.25); orb(s*0.65,3.1,-10.85, .26,.26,.26, GOLD, 0.5); }
+sign('OWNER ONLY', 0,2.6,-10.73, 1.1,0.25, '#fff0c2', '#8c2a22');
+sign('MEET THE OWNER', 0,4.4,-11.6, 8.4,1.5, '#ffd83a', '#4a2e14');
+for (const s of [-1,1]) box(s*4.4,2.6,-11.7, .25,5.2,.25, DARK);
+
+function banana(x,y,z,len,tilt){
+  const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.z = tilt; scene.add(g);
+  for (let i=-4;i<=4;i++){
+    const t = len*(0.22-Math.abs(i)*0.025);
+    orb(i/8*len, (i/4)*(i/4)*len*0.18, 0, t,t,t, GOLD, 0.35, g);
+  }
+  return g;
+}
+for (const s of [-1,1]) for (let k=0;k<3;k++) banana(s*(4.7+k*0.1), 5-k*0.35, -11.4, 0.8, s*(0.7+k*0.35));
+
+// Golden banana statue
+box(-9,0.25,-6, 2.4,0.5,2.4, DARK); box(-9,0.8,-6, 1.7,0.6,1.7, RED); box(-9,1.2,-6, 2,0.2,2, GOLD, true, 0.2);
+banana(-9,3.1,-6, 3.8, 1.15);
+sign('THE GOLDEN BANANA', -9,0.8,-5.13, 1.6,0.3, '#fff0c2', '#4a2e14');
+
+// Photo corner and welcome board
+sign('BANANA PARADISE\n📸 photo spot', 11,2.4,-6, 5,2.4, '#ffd83a', '#1f7a5c', -Math.PI/2);
+box(11.15,1.9,-6, .2,3.8,5.2, DARK);
+sign('WELCOME, FRIEND!\nMeet the creator here\nTake pictures, ask questions\nRelax and enjoy the jungle', -5,1.6,-1.5, 3,1.6, '#fff0c2', '#4a2e14', 0.6);
+
+// Climbing: trees with branches, stepping posts, a lookout
+function palm(x,z,h){
+  box(x,h/2,z, .4,h,.4, DARK);
+  for (let i=0;i<6;i++){
+    const a = i*Math.PI/3, m = orb(x+Math.sin(a)*.8, h-.05, z+Math.cos(a)*.8, .5,.12,1.8, LEAF);
+    m.rotation.y = a;
+  }
+}
+[[-14,-14],[14,-14],[-14,2],[14,2],[-7,-13],[7,-13],[-13,12],[13,13],[2,13]].forEach((p,i) => palm(p[0],p[1],4+i%3*0.6));
+const posts = [[6,0.6,3],[7.6,1.2,4.6],[9.4,1.8,4.2],[11,2.4,5.6],[10.6,3,7.6],[8.6,3.6,8.4],[9,4.3,10.6],[11.5,5,11]];
+for (const [x,y,z] of posts) { box(x,y-.12,z, 1.2,.24,1.2, WOOD); box(x,(y-.24)/2,z, .25,y-.24,.25, DARK); }
+box(-8,2.9,8, 4,.25,4, WOOD);
+for (const s of [-1,1]) for (const t of [-1,1]) box(-8+s*1.8,1.4,8+t*1.8, .3,2.8,.3, DARK);
+for (let i=0;i<3;i++) box(-5.4,0.5+i*0.85,6.6+i*1.1, 1,.2,1, ROCK);
+for (const [x,z,r] of [[-12,-1,1.2],[4,9,.9],[-2,11,.7],[13,-10,1.4]]) box(x,r/2,z, r*1.4,r,r*1.4, ROCK);
+for (let i=0;i<50;i++){
+  const a = i*2.4, r = 14+(i%3);
+  orb(Math.max(-16,Math.min(16,Math.sin(a)*r*1.2)), .25, Math.max(-16,Math.min(16,Math.cos(a)*r*1.2)), 1.1,.6,1.1, i%3?LEAF:0x58b947);
+}
+
+// ---------- collectibles and state ----------
+const spots = [[-9,5.6,-6],[11.5,5.8,11],[-8,3.6,8],[0,1.9,-9],[-15,0.6,-15]];
+let save = {fur:0, hat:0, got:[]};
+try { Object.assign(save, JSON.parse(localStorage.getItem('bp.web') || '{}')); } catch {}
+const persist = () => { try { localStorage.setItem('bp.web', JSON.stringify(save)); } catch {} };
+const bananas = spots.map((p,i) => { const g = banana(p[0],p[1],p[2], .45, 0.5); g.visible = !save.got.includes(i); return g; });
+const score = () => $('score').textContent = `🍌 ${save.got.length} / 5`;
+score();
+let toastTimer;
+function toast(t){ $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').style.display='none', 2600); }
+
+// ---------- monkey look ----------
+const FURS = [0x7a4a2a,0xd9a441,0x2b2b33,0xe9e6df,0xb83250,0x3d9be9,0x5b8c3a,0xf0762b,0x7b4bc4,0xf28ab2];
+const HATS = ['None','Cap','Top Hat','Crown','Party'];
+const SKIN = 0xf2c59a, INK = 0x1d1a22;
+const furMat = new THREE.MeshLambertMaterial();
+const fur = (x,y,z,sx,sy,sz,parent) => { const m = new THREE.Mesh(ball, furMat); m.position.set(x,y,z); m.scale.set(sx,sy,sz); parent.add(m); return m; };
+const mirror = new THREE.Group(); mirror.position.set(3.4,0.75,-1.6); mirror.rotation.y = -0.6; scene.add(mirror);
+fur(0,0,0, .42,.5,.32, mirror); fur(0,.45,0, .42,.4,.36, mirror);
+orb(0,.42,.14, .3,.26,.14, SKIN,0, mirror);
+for (const s of [-1,1]) { fur(s*.23,.5,0, .16,.16,.06, mirror); orb(s*.08,.49,.2, .07,.07,.05, 0xffffff,0, mirror); orb(s*.08,.49,.23, .035,.035,.03, INK,0, mirror); fur(s*.28,-.12,.05, .12,.45,.12, mirror); orb(s*.3,-.38,.1, .16,.11,.18, SKIN,0, mirror); }
+box(3.4,0.2,-1.6, 1,.4,1, WOOD);
+const hat = new THREE.Group(); hat.position.y = .45; mirror.add(hat);
+
+// your own arms
+const arms = [-1,1].map(side => {
+  const hand = new THREE.Group(); scene.add(hand);
+  orb(0,0,0, .15,.1,.17, SKIN,0, hand);
+  orb(-side*.07,0,-.01, .06,.06,.1, SKIN,0, hand);
+  for (let k=-1;k<=1;k++) fur(k*.042,0,-.09, .042,.048,.085, hand);
+  const limb = new THREE.Mesh(new THREE.CylinderGeometry(.05,.065,1,10), furMat); scene.add(limb);
+  return {side, hand, limb, pos:new V(), anchor:new V(), normal:new V(), touching:false, finger:null, grab:false};
+});
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(.3,20), new THREE.MeshBasicMaterial({color:0, transparent:true, opacity:.28, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; scene.add(shadow);
+
+function dress(){
+  furMat.color.setHex(FURS[save.fur]);
+  while (hat.children.length) hat.remove(hat.children[0]);
+  if (save.hat===1) { orb(0,.17,0, .34,.18,.34, RED,0, hat); mesh(cube, RED, 0,.16,.2, .2,.03,.15, hat); }
+  if (save.hat===2) { mesh(cube, INK, 0,.19,0, .42,.03,.42, hat); mesh(cube, INK, 0,.32,0, .26,.24,.26, hat); }
+  if (save.hat===3) { mesh(cube, GOLD, 0,.22,0, .28,.1,.28, hat, .3); for (const x of [-.1,0,.1]) orb(x,.3,0, .07,.1,.07, GOLD,.4, hat); }
+  if (save.hat===4) { const c = new THREE.Mesh(new THREE.ConeGeometry(.13,.3,14), mat(0xff5fa2)); c.position.y=.32; hat.add(c); }
+  [...$('furs').children].forEach((b,i) => b.classList.toggle('on', i===save.fur));
+  [...$('hats').children].forEach((b,i) => b.classList.toggle('on', i===save.hat));
+}
+FURS.forEach((c,i) => { const b = document.createElement('button'); b.className='sw'; b.style.background = '#'+c.toString(16).padStart(6,'0'); b.setAttribute('aria-label','Fur color '+(i+1)); b.onclick = () => { save.fur=i; dress(); persist(); }; $('furs').append(b); });
+HATS.forEach((n,i) => { const b = document.createElement('button'); b.textContent=n; b.onclick = () => { save.hat=i; dress(); persist(); }; $('hats').append(b); });
+dress();
+
+// ---------- movement ----------
+const head = new V(0,1.4,2), vel = new V();
+let yaw = 0, pitch = -0.2, history = [], supported = false, both = false;
+const HAND = .08, BODY = .2, DROP = .45;
+
+function sweep(from, to, r){          // first box face crossed by a sphere moving from -> to
+  const d = to.clone().sub(from); let best = null;
+  for (const b of solids){
+    let t0 = 0, t1 = 1, axis = null, sgn = 0, miss = false;
+    for (const k of ['x','y','z']){
+      const lo = b.min[k]-r, hi = b.max[k]+r;
+      if (Math.abs(d[k]) < 1e-9) { if (from[k] <= lo || from[k] >= hi) { miss = true; break; } continue; }
+      let a = (lo-from[k])/d[k], c = (hi-from[k])/d[k];
+      if (a > c) [a,c] = [c,a];
+      if (a > t0) { t0 = a; axis = k; sgn = d[k] > 0 ? -1 : 1; }
+      t1 = Math.min(t1, c);
+      if (t0 > t1) { miss = true; break; }
+    }
+    if (!miss && axis && (!best || t0 < best.t)) best = {t:t0, axis, sgn};
+  }
+  if (!best) return null;
+  const normal = new V(); normal[best.axis] = best.sgn;
+  return {point: from.clone().addScaledVector(d, best.t).addScaledVector(normal, .002), normal};
+}
+
+function pushOut(c, r, dt){          // move a body sphere out of boxes
+  const out = new V();
+  for (const b of solids){
+    const p = c.clone().add(out);
+    const q = p.clone().clamp(b.min, b.max), n = p.sub(q);
+    let d = n.length();
+    if (d >= r) continue;
+    if (d < 1e-6) { n.set(0,1,0); d = 0; out.y += b.max.y - (c.y+out.y) + r; }
+    else { n.divideScalar(d); out.addScaledVector(n, r-d); }
+    const into = vel.dot(n);
+    if (into < 0) vel.addScaledVector(n, into < -5 ? -1.45*into : -into);
+    if (n.y > .7 && dt) vel.multiplyScalar(Math.exp(-7*dt));
+  }
+  return out;
+}
+
+function moveBody(delta, dt){
+  const steps = Math.max(1, Math.ceil(delta.length()/.08));
+  for (let i=0;i<steps;i++){
+    head.addScaledVector(delta, 1/steps);
+    head.add(pushOut(head, BODY, 0));
+    head.add(pushOut(head.clone().setY(head.y-DROP), BODY, dt/steps));
+  }
+}
+
+const UP = new V(0,1,0);
+function target(a){
+  const f = a.finger, rest = new V(a.side*.32, -.42, -.42);
+  if (f) {
+    const dx = (f.x-f.sx)/innerHeight*2.6, dy = (f.sy-f.y)/innerHeight*2.6;
+    rest.x += dx*.6; rest.y += dy; rest.z -= dy*.8;
+    rest.clampLength(0, 1.1);
+  }
+  return rest.applyAxisAngle(UP, yaw).add(head);
+}
+
+function step(dt){
+  const push = new V(); let n = 0;
+  for (const a of arms){
+    const t = target(a), f = a.finger;
+    if (!f) { a.touching = a.grab = false; a.pos.copy(t); continue; }
+    if (a.touching){
+      const lifted = !a.grab && t.clone().sub(a.anchor).dot(a.normal) > .02;
+      if (lifted || t.distanceTo(a.anchor) > (a.grab?1.3:.9)) { a.touching = a.grab = false; a.pos.copy(a.anchor); }
+    }
+    if (!a.touching){
+      const hit = sweep(a.pos, t, HAND);
+      if (hit) { a.touching = true; a.anchor.copy(hit.point); a.normal.copy(hit.normal); }
+    }
+    if (!a.touching) { a.pos.copy(t); continue; }
+    f.still += dt;
+    if (f.still > .3) a.grab = true;
+    if (!a.grab && a.normal.y < .5) a.anchor.y -= .6*dt;   // slide down walls
+    a.pos.copy(a.anchor);
+    const d = a.anchor.clone().sub(t), into = d.dot(a.normal);
+    if (!a.grab && into < 0) d.addScaledVector(a.normal, -into);
+    push.add(d); n++;
+  }
+  if (n){
+    push.divideScalar(n).clampLength(0, 12*dt);
+    const before = head.clone();
+    vel.set(0,0,0);
+    moveBody(push, 0);
+    vel.copy(head).sub(before).divideScalar(dt);
+    history.push(vel.clone()); if (history.length > 7) history.shift();
+    supported = true; both = both || n === 2;
+    return;
+  }
+  if (supported){                      // let go: keep the momentum of the push
+    vel.set(0,0,0); history.forEach(v => vel.add(v)); vel.divideScalar(history.length || 1);
+    if (vel.length() > .6) vel.multiplyScalar(both ? 1.45 : 1.18);   // both arms jump harder
+    history = []; supported = false; both = false;
+  }
+  vel.y -= 9.81*dt;
+  vel.clampLength(0, 11);
+  moveBody(vel.clone().multiplyScalar(dt), dt);
+}
+
+function reset(x,y,z,facing){
+  head.set(x,y,z); vel.set(0,0,0); yaw = facing; history = []; supported = both = false;
+  arms.forEach(a => { a.touching = a.grab = false; a.pos.copy(target(a)); });
+}
+reset(0,1.4,2,0);
+
+// ---------- input ----------
+let playing = false, look = null;
+const keys = {};
+const canvas = renderer.domElement;
+canvas.addEventListener('pointerdown', e => {
+  if (!playing) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  if (e.clientY < innerHeight*0.45) { look = {id:e.pointerId, x:e.clientX, y:e.clientY}; return; }
+  const i = e.pointerType === 'mouse' ? (e.button === 2 ? 1 : 0) : (e.clientX < innerWidth/2 ? 0 : 1);
+  const a = arms[i];
+  if (!a.finger) { a.pos.copy(target(a)); a.finger = {id:e.pointerId, sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY, still:0}; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (look && look.id === e.pointerId) {
+    yaw -= (e.clientX-look.x)/innerWidth*3.2;
+    pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY-look.y)/innerHeight*2.5));
+    look.x = e.clientX; look.y = e.clientY;
+    return;
+  }
+  for (const a of arms) {
+    const f = a.finger;
+    if (!f || f.id !== e.pointerId) continue;
+    if (Math.hypot(e.clientX-f.x, e.clientY-f.y) > 3) f.still = 0;
+    f.x = e.clientX; f.y = e.clientY;
+  }
+});
+const lift = e => { if (look && look.id === e.pointerId) look = null; arms.forEach(a => { if (a.finger && a.finger.id === e.pointerId) a.finger = null; }); };
+canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => keys[e.code] = true);
+addEventListener('keyup', e => keys[e.code] = false);
+$('go').onclick = () => { $('start').hidden = true; playing = true; toast('Swipe down with your thumbs to move!'); };
+$('menuBtn').onclick = () => { if (!$('start').hidden) return; $('menu').hidden = !$('menu').hidden; playing = $('menu').hidden; arms.forEach(a => a.finger = null); };
+$('close').onclick = () => { $('menu').hidden = true; playing = true; };
+$('home').onclick = () => { reset(0,1.4,2,0); $('close').onclick(); };
+$('meet').onclick = () => { reset(0,1.6,-4,0); pitch = 0; $('close').onclick(); };
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(now){
+  const dt = Math.min((now-last)/1000, 1/30); last = now;
+  if (playing && dt > 0) {
+    yaw += ((keys.KeyA?1:0) - (keys.KeyD?1:0))*2*dt;
+    step(dt);
+    if (head.y < -8) reset(0,1.4,2,0);
+    const body = head.clone().setY(head.y-.35);
+    bananas.forEach((g,i) => {
+      if (!g.visible || (g.position.distanceTo(body) > .7 && arms.every(a => a.pos.distanceTo(g.position) > .35))) return;
+      g.visible = false; save.got.push(i); persist(); score();
+      toast(save.got.length === 5 ? '🎉 All 5 golden bananas found!' : 'Golden banana found!');
+    });
+  }
+  camera.position.copy(head); camera.rotation.set(pitch, yaw, 0);
+  for (const a of arms){
+    a.hand.position.copy(a.pos); a.hand.rotation.y = yaw;
+    const shoulder = new V(a.side*.24, -.3, .04).applyAxisAngle(UP, yaw).add(head);
+    const d = a.pos.clone().sub(shoulder), len = d.length() || .01;
+    a.limb.position.copy(shoulder).addScaledVector(d, .5);
+    a.limb.quaternion.setFromUnitVectors(UP, d.divideScalar(len));
+    a.limb.scale.set(1, len, 1);
+  }
+  let floor = 0;
+  for (const b of solids) if (head.x>b.min.x && head.x<b.max.x && head.z>b.min.z && head.z<b.max.z && b.max.y<head.y && b.max.y>floor) floor = b.max.y;
+  shadow.position.set(head.x, floor+.015, head.z);
+  bananas.forEach(g => g.rotation.y = now/600);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.bp = {head, vel, arms, step, reset};   // used for testing
+</script>
+</body>
+</html>
