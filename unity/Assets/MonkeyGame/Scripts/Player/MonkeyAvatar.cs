@@ -237,11 +237,12 @@ namespace Branchbound
             else if (extraId == 4)
                 Part(S, extra, new Vector3(0, 0.06f, 0.17f), new Vector3(0.05f, 0.13f, 0.04f), World.Hex(0xffdd33), Quaternion.Euler(0, 0, 30));
 
-            if (extraId == 5)   // a big banana badge across the chest, with no backing disc
+            if (extraId == 5)   // banana badge, high on one side of the chest (on the right as you face the monkey)
             {
                 var badge = BananaBrushes.Create(extra);
-                badge.localPosition = new Vector3(0, -0.06f, 0.165f);
-                badge.localScale = new Vector3(0.5f, 0.5f, 0.2f);   // flattened so it sits against the chest
+                badge.localPosition = new Vector3(-0.075f, -0.007f, 0.147f);
+                badge.localRotation = Quaternion.Euler(0, -20, 0);          // follows the curve of the chest
+                badge.localScale = new Vector3(0.38f, 0.38f, 0.15f);
             }
 
             for (int i = 0; i < 2; i++)
