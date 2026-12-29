@@ -54,6 +54,7 @@ function cleanProfile(p, owner) {
     gear: owner ? clampInt(p.gear, 0, 15, 0) : 0,                       // wings, badge, auras
     glasses: clampInt(p.glasses, 0, 63, 0),
     accessory: clampInt(p.accessory, 0, 63, 0),
+    buddy: p.buddy === true,
   };
 }
 

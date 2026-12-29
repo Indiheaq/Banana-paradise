@@ -35,6 +35,7 @@ namespace Branchbound
         readonly Transform[] upper = new Transform[2], lower = new Transform[2], hand = new Transform[2];
         bool local;
         int color, hatId, glassesId, extraId, gearId;
+        bool hasBuddy;
         Color? tint;
 
         static readonly Color Skin = World.Hex(0xf2c59a), Dark = World.Hex(0x1d1a22), White = Color.white;
@@ -104,10 +105,10 @@ namespace Branchbound
                 new Vector2(0.7f, end * 0.52f), new Vector2(1f, end * 0.5f));
         }
 
-        public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex, int ownerGear = 0)
+        public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex, int ownerGear = 0, bool buddy = false)
         {
-            if (furColor == color && hatIndex == hatId && glassesIndex == glassesId && extraIndex == extraId && ownerGear == gearId) return;
-            color = furColor; hatId = hatIndex; glassesId = glassesIndex; extraId = extraIndex; gearId = ownerGear;
+            if (furColor == color && hatIndex == hatId && glassesIndex == glassesId && extraIndex == extraId && ownerGear == gearId && buddy == hasBuddy) return;
+            color = furColor; hatId = hatIndex; glassesId = glassesIndex; extraId = extraIndex; gearId = ownerGear; hasBuddy = buddy;
             Build();
         }
 
@@ -333,6 +334,8 @@ namespace Branchbound
                 Finger(hand[i], f, thumbRoot, thumbMid, 0.042f);
                 Finger(hand[i], skin, thumbMid, new Vector3(-side * 0.082f, -0.028f, 0.045f), 0.036f);
             }
+
+            if (hasBuddy) Buddy.Create(torso, new Vector3(0.245f, 0.15f, 0.015f), f, skin);
 
             if (golden)   // make the gold shine
                 foreach (var r in GetComponentsInChildren<MeshRenderer>())

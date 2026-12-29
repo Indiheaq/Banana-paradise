@@ -14,7 +14,7 @@ namespace Branchbound
         Voice, RemoteVoice, Leave, Profile, Error, Mode, SetMode, Start, Ping, Pong, Finish, Board, OwnerAuth, OwnerOk, OwnerAction, Kicked, OwnerCmd, Reply, Effect, QueueSet, Queue, Disconnected = 255
     }
 
-    [Serializable] public class ProfileDto { public int version = 1; public int id; public string name, device, ownerKey; public int color, hat, glasses, accessory, gear, flags, scale = 100; }
+    [Serializable] public class ProfileDto { public int version = 1; public int id; public string name, device, ownerKey; public int color, hat, glasses, accessory, gear, flags, scale = 100; public bool buddy; }
     [Serializable] public class TextDto { public string text; }
     [Serializable] public class EffectDto
     {

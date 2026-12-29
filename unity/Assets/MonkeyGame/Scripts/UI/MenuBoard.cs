@@ -373,6 +373,8 @@ namespace Branchbound
                 case Page.Shop:
                     Title("SHOP - " + save.coins + " coins");
                     Button(1, 0, Cosmetics.Categories[shopCategory] + " >", Purple, () => shopCategory = (shopCategory + 1) % 3);
+                    Button(2, 0, save.buddy ? "Buddy: On" : "Buddy: Off", save.buddy ? Green : Gray,
+                        () => { save.buddy = !save.buddy; game.ProfileChanged(); });
                     var names = Cosmetics.Names[shopCategory];
                     int count = shopCategory == 0 ? OwnerGear.FirstHat : names.Length;   // owner hats are not sold
                     for (int i = 0; i < count; i++)

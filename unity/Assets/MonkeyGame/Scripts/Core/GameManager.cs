@@ -142,14 +142,14 @@ namespace Branchbound
             var s = SaveData.Current;
             // Owner cosmetics only show while the server has confirmed you are the owner.
             int hat = !IsOwner && s.hat >= OwnerGear.FirstHat ? 0 : s.hat;
-            Rig.Avatar.SetLook(s.color, hat, s.glasses, s.accessory, IsOwner ? s.gear : 0);
+            Rig.Avatar.SetLook(s.color, hat, s.glasses, s.accessory, IsOwner ? s.gear : 0, s.buddy);
         }
 
         ProfileDto Profile()
         {
             var s = SaveData.Current;
             int flags = (s.ownerTag ? 1 : 0) | (s.creatorTag ? 2 : 0) | (Invisible ? 4 : 0) | (Ghost ? 8 : 0) | (s.testerTag ? 16 : 0);
-            return new ProfileDto { flags = flags, device = s.deviceId, ownerKey = s.ownerKey, name = s.name, color = s.color, hat = s.hat, glasses = s.glasses, accessory = s.accessory, gear = s.gear };
+            return new ProfileDto { flags = flags, device = s.deviceId, ownerKey = s.ownerKey, name = s.name, color = s.color, hat = s.hat, glasses = s.glasses, accessory = s.accessory, gear = s.gear, buddy = s.buddy };
         }
 
         void WhenOnline(Action action)

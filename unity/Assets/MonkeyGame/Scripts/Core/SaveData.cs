@@ -9,6 +9,7 @@ namespace Branchbound
     public class SaveData
     {
         public string name = "";
+        public bool buddy = true;   // little monkey on your shoulder
         public int gear;   // owner cosmetics that are switched on
         public int color, hat, glasses;
         public int accessory = 5;   // new players start out wearing the Banana Badge
