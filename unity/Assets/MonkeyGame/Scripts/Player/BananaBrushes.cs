@@ -27,8 +27,9 @@ namespace Branchbound
                 var go = new GameObject("BananaPart");
                 go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = pair.Value;
-                go.AddComponent<MeshRenderer>().sharedMaterial = golden
-                    ? World.Mat(World.Hex(Gold(pair.Key)), 0.3f) : World.Mat(World.Hex(pair.Key));
+                int shade = golden ? Gold(pair.Key) : pair.Key;   // paint keeps its own colour
+                go.AddComponent<MeshRenderer>().sharedMaterial =
+                    shade == pair.Key ? World.Mat(World.Hex(shade)) : World.Gold(World.Hex(shade));
             }
             return root;
         }

@@ -9,7 +9,7 @@ namespace Branchbound
     {
         public static readonly string[] FurNames = { "Cocoa", "Honey", "Ink", "Cloud", "Berry", "Sky", "Moss", "Tangerine", "Grape", "Rose", "Solid Gold" };
         public const int GoldFur = 10;
-        static readonly int[] fur = { 0x7a4a2a, 0xd9a441, 0x2b2b33, 0xe9e6df, 0xb83250, 0x3d9be9, 0x5b8c3a, 0xf0762b, 0x7b4bc4, 0xf28ab2, 0xf2b311 };
+        static readonly int[] fur = { 0x7a4a2a, 0xd9a441, 0x2b2b33, 0xe9e6df, 0xb83250, 0x3d9be9, 0x5b8c3a, 0xf0762b, 0x7b4bc4, 0xf28ab2, 0xffb400 };
         public static Color Fur(int i) { return World.Hex(fur[Mathf.Abs(i) % fur.Length]); }
 
         public static readonly string[] Categories = { "Hat", "Glasses", "Extra" };
@@ -141,7 +141,7 @@ namespace Branchbound
             Color f = tint ?? Cosmetics.Fur(color);
             // Solid Gold covers the skin as well as the fur. Game marks such as "it" still show through.
             bool golden = tint == null && color == Cosmetics.GoldFur;
-            Color skin = golden ? World.Hex(0xffd95a) : Skin;
+            Color skin = golden ? World.Hex(0xffd447) : Skin;
             const PrimitiveType S = PrimitiveType.Sphere, C = PrimitiveType.Cube, Y = PrimitiveType.Cylinder;
 
             head = Group("Head", transform);
@@ -338,8 +338,15 @@ namespace Branchbound
                 {
                     if (r.GetComponent<TextMesh>() != null) continue;
                     var c = r.sharedMaterial.color;
-                    if (c == f || c == skin) r.sharedMaterial = World.Mat(c, 0.25f);
+                    if (c == f || c == skin) r.sharedMaterial = World.Gold(c);
                 }
+
+            if (golden)   // kept on the body, so they never flash in front of your own eyes
+            {
+                Sparkle(torso, new Vector3(-0.23f, 0.12f, 0.08f), 0.06f);
+                Sparkle(torso, new Vector3(0.21f, -0.04f, 0.12f), 0.045f);
+                Sparkle(torso, new Vector3(0.09f, -0.2f, 0.13f), 0.035f);
+            }
 
             // Skip shadows for tiny details; with a full room they are not worth the frame time.
             foreach (var r in GetComponentsInChildren<MeshRenderer>())
@@ -363,9 +370,14 @@ namespace Branchbound
 
         static void Sparkle(Transform parent, Vector3 at, float size)
         {
+            var star = new GameObject("Sparkle").transform;
+            star.SetParent(parent, false);
+            star.localPosition = at;
             var color = World.Hex(0xfff7c2);
-            Part(PrimitiveType.Sphere, parent, at, new Vector3(size, size * 0.16f, size * 0.16f), color);
-            Part(PrimitiveType.Sphere, parent, at, new Vector3(size * 0.16f, size, size * 0.16f), color);
+            Part(PrimitiveType.Sphere, star, Vector3.zero, new Vector3(size, size * 0.16f, size * 0.16f), color);
+            Part(PrimitiveType.Sphere, star, Vector3.zero, new Vector3(size * 0.16f, size, size * 0.16f), color);
+            foreach (var r in star.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterial = World.Mat(color, 0.8f);
+            star.gameObject.AddComponent<Twinkle>().phase = at.x * 40f;
         }
 
         static void Clapper(Transform parent)

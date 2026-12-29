@@ -37,6 +37,20 @@ namespace Branchbound
             return m;
         }
 
+        /// <summary>Shiny gold material, shared between everything with the same colour.</summary>
+        public static Material Gold(Color color)
+        {
+            string key = "gold" + ColorUtility.ToHtmlStringRGB(color);
+            Material m;
+            if (materials.TryGetValue(key, out m) && m != null) return m;
+            m = new Material(Resources.Load<Shader>("BranchboundGold"));
+            m.name = "BB_" + key;
+            m.color = color;
+            m.enableInstancing = true;
+            materials[key] = m;
+            return m;
+        }
+
         public static GameObject Shape(PrimitiveType type, Transform parent, Vector3 position, Vector3 scale,
             Color color, bool solid = true, Quaternion? rotation = null, float glow = 0f)
         {
