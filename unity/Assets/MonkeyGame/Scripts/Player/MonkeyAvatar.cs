@@ -301,10 +301,10 @@ namespace Branchbound
 
             if (extraId == 7)   // the brush banana in solid gold, with sparkles
             {
-                var golden = BananaBrushes.Create(extra, true, true);
-                golden.localPosition = new Vector3(-0.075f, -0.007f, 0.147f);
-                golden.localRotation = Quaternion.Euler(0, -20, 0);
-                golden.localScale = new Vector3(0.38f, 0.38f, 0.15f);
+                var goldBanana = BananaBrushes.Create(extra, true, true);
+                goldBanana.localPosition = new Vector3(-0.075f, -0.007f, 0.147f);
+                goldBanana.localRotation = Quaternion.Euler(0, -20, 0);
+                goldBanana.localScale = new Vector3(0.38f, 0.38f, 0.15f);
                 Sparkle(extra, new Vector3(-0.155f, 0.12f, 0.145f), 0.042f);
                 Sparkle(extra, new Vector3(0.0f, 0.085f, 0.165f), 0.028f);
                 Sparkle(extra, new Vector3(-0.135f, 0.0f, 0.15f), 0.024f);
