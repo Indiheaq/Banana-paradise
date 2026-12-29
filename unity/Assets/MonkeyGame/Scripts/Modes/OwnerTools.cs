@@ -54,14 +54,48 @@ namespace Branchbound
             Drop();
             held = next;
             if (held == 0) return;
-            hammer = new GameObject("Hammer");
-            World.Box(hammer.transform, new Vector3(0, 0, 0.22f), new Vector3(0.05f, 0.05f, 0.45f), World.Hex(0x7a4a2a), false);
-            World.Box(hammer.transform, new Vector3(0, 0, 0.47f), new Vector3(0.34f, 0.18f, 0.18f),
-                World.Hex(held == 1 ? 0x2f9bff : held == 2 ? 0xff2b3d : 0x4dff9a), false, 0, 0.5f);
+            hammer = BuildHammer(held);
             lastHead = Vector3.zero;
             cooldown = 0.8f;
             game.Hud.Toast(held == 1 ? "Kick hammer: swing to kick" : held == 2 ? "Ban hammer: swing to ban for 3 days"
                 : "Tester hammer: swing to give or remove Tester");
+        }
+
+        static Color Spark(int kind) { return World.Hex(kind == 1 ? 0x35c8ff : kind == 2 ? 0xff3b30 : 0x4dff9a); }
+
+        static GameObject BuildHammer(int kind)
+        {
+            var root = new GameObject("Hammer");
+            var t = root.transform;
+            const PrimitiveType S = PrimitiveType.Sphere, C = PrimitiveType.Cube, Y = PrimitiveType.Cylinder;
+            Color metal = World.Hex(kind == 1 ? 0x2563c9 : kind == 2 ? 0x9e1b24 : 0x1f8a55);
+            Color trim = World.Hex(0xffc933), wood = World.Hex(0x6b3d1f), leather = World.Hex(0x2b1a10), spark = Spark(kind);
+            var alongHandle = Quaternion.Euler(90, 0, 0);
+            var alongHead = Quaternion.Euler(0, 0, 90);
+
+            World.Shape(Y, t, new Vector3(0, 0, 0.21f), new Vector3(0.048f, 0.23f, 0.048f), wood, false, alongHandle);
+            for (int i = 0; i < 5; i++)   // grip wrap
+                World.Shape(Y, t, new Vector3(0, 0, 0.02f + i * 0.033f), new Vector3(0.058f, 0.01f, 0.058f), leather, false, alongHandle);
+            World.Shape(S, t, new Vector3(0, 0, -0.03f), Vector3.one * 0.075f, trim, false);
+
+            var head = new Vector3(0, 0, 0.47f);
+            World.Shape(Y, t, head, new Vector3(0.19f, 0.17f, 0.19f), metal, false, alongHead);
+            World.Shape(Y, t, head, new Vector3(0.21f, 0.028f, 0.21f), trim, false, alongHead);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var end = head + Vector3.right * s * 0.175f;
+                World.Shape(Y, t, end, new Vector3(0.23f, 0.022f, 0.23f), trim, false, alongHead);
+                World.Shape(S, t, end + Vector3.right * s * 0.022f, new Vector3(0.05f, 0.13f, 0.13f), spark, false, null, 0.9f);
+                // A lightning bolt sign on each half of the head.
+                var sign = head + new Vector3(s * 0.085f, 0.097f, 0);
+                World.Shape(C, t, sign + new Vector3(0.008f, 0, 0.03f), new Vector3(0.022f, 0.008f, 0.07f), spark, false,
+                    Quaternion.Euler(0, 30, 0), 1f);
+                World.Shape(C, t, sign, new Vector3(0.05f, 0.008f, 0.018f), spark, false, Quaternion.Euler(0, 15, 0), 1f);
+                World.Shape(C, t, sign + new Vector3(-0.008f, 0, -0.03f), new Vector3(0.022f, 0.008f, 0.07f), spark, false,
+                    Quaternion.Euler(0, 30, 0), 1f);
+            }
+            Lightning.Around(t, head, spark);
+            return root;
         }
 
         void Drop()
@@ -96,6 +130,7 @@ namespace Branchbound
                 Vector3 head = pair.Value.avatar.HeadPosition;
                 if (Vector3.Distance(tip, head) > 0.4f && Vector3.Distance(tip, head + Vector3.down * 0.35f) > 0.4f) continue;
                 game.OwnerAction(pair.Key, held == 2, false, held == 3 ? 16 : 0);
+                Lightning.Strike(head, Spark(held));
                 rig.Source.Haptic(1, 1f);
                 cooldown = 1f;
                 break;
