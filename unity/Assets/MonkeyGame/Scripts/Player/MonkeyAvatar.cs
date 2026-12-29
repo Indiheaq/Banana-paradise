@@ -335,7 +335,7 @@ namespace Branchbound
                 Finger(hand[i], skin, thumbMid, new Vector3(-side * 0.082f, -0.028f, 0.045f), 0.036f);
             }
 
-            if (hasBuddy) Buddy.Create(torso, new Vector3(0.245f, 0.15f, 0.015f), f, skin);
+            if (hasBuddy) Buddy.Create(torso, new Vector3(0.23f, 0.137f, 0.015f), f, skin);
 
             if (golden)   // make the gold shine
                 foreach (var r in GetComponentsInChildren<MeshRenderer>())
