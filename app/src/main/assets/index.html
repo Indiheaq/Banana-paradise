@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Banana Paradise</title>
 <meta name="claude:search" content="A small 3D browser game where you move like a monkey using only your arms, by swiping on a phone or dragging a mouse. Explore a jungle with a Meet the Owner stage, golden throne and banana statue, find golden bananas and change your monkey's fur and hat.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#ffdf9e;font:14px system-ui,sans-serif;color:#3a240c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
@@ -22,6 +22,9 @@ button{font:600 14px system-ui,sans-serif;color:#3a240c;cursor:pointer}
 .panel{touch-action:pan-y}
 .panel input{font:600 16px system-ui,sans-serif;padding:8px;border:2px solid #a87112;border-radius:10px;width:11em;text-transform:uppercase;user-select:text;-webkit-user-select:text}
 #ownerBtn{right:90px;top:10px}
+#score{left:max(10px,env(safe-area-inset-left))}
+#menuBtn{right:max(10px,env(safe-area-inset-right))}
+#ownerBtn{right:calc(max(10px,env(safe-area-inset-right)) + 80px)}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.6;pointer-events:none}
 </style>
 </head>
