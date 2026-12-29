@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Branchbound
 {
-    /// <summary>Banana Paradise's Meet the Owner garden: warm wood, gold, red accents and palms.</summary>
+    /// <summary>Banana Tagers's Meet the Owner garden: warm wood, gold, red accents and palms.</summary>
     public static class ParadiseMap
     {
         public static readonly Vector3 Throne = new Vector3(0, 1.5f, 5.2f);
@@ -67,7 +67,7 @@ namespace Branchbound
             // Photo corner on the right wall (look towards +X).
             World.Box(root, new Vector3(9, 0.04f, -2), new Vector3(4, 0.08f, 6), Red);
             World.Box(root, new Vector3(11.9f, 2.4f, -2), new Vector3(0.15f, 3.6f, 6), World.Hex(0x1f7a5c));
-            Turned(root, new Vector3(11.8f, 3.5f, -2), "BANANA PARADISE", 0.55f, Gold);
+            Turned(root, new Vector3(11.8f, 3.5f, -2), "BANANA TAGERS", 0.55f, Gold);
             Turned(root, new Vector3(11.8f, 2.8f, -2), "I met the owner!", 0.25f, Cream);
             for (int s = -1; s <= 1; s += 2)
             {

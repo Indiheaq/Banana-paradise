@@ -155,7 +155,7 @@ namespace Branchbound
             switch (page)
             {
                 case Page.Main:
-                    Title("BANANA PARADISE");
+                    Title("BANANA TAGERS");
                     Text(0.43f, save.name + "  |  " + save.coins + " coins");
                     Go(0, 1, "Multiplayer", Green, Page.Online);
                     Go(1, 1, "Maps & Modes", Blue, Page.Play);

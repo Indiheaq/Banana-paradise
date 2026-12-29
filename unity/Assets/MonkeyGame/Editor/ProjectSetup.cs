@@ -3,9 +3,11 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
+using UnityEditor.XR.OpenXR.Features;
 using UnityEditor.XR.Management;
 using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
+using UnityEngine.XR.OpenXR;
 
 namespace Branchbound.EditorTools
 {
@@ -27,10 +29,10 @@ namespace Branchbound.EditorTools
             EditorSceneManager.SaveScene(scene, Boot);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Boot, true) };
 
-            PlayerSettings.companyName = "Branchbound";
-            PlayerSettings.productName = "Banana Paradise";
+            PlayerSettings.companyName = "BananaTagers";
+            PlayerSettings.productName = "Banana Tagers";
             PlayerSettings.colorSpace = ColorSpace.Linear;
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.branchbound.game");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bananatagers.game");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.forceInternetPermission = true;
@@ -40,10 +42,10 @@ namespace Branchbound.EditorTools
         }
 
         [MenuItem("Branchbound/2. Build Quest APK")]
-        public static void BuildQuest() { Build(true, "Builds/Branchbound-Quest.apk"); }
+        public static void BuildQuest() { Build(true, "Builds/BananaTagers-Quest.apk"); }
 
         [MenuItem("Branchbound/3. Build Android Phone APK")]
-        public static void BuildPhone() { Build(false, "Builds/Branchbound-Phone.apk"); }
+        public static void BuildPhone() { Build(false, "Builds/BananaTagers-Phone.apk"); }
 
         static void Build(bool vr, string path)
         {
@@ -58,6 +60,7 @@ namespace Branchbound.EditorTools
             if (vr) XRPackageMetadataStore.AssignLoader(all.Manager, OpenXR, BuildTargetGroup.Android);
             else XRPackageMetadataStore.RemoveLoader(all.Manager, OpenXR, BuildTargetGroup.Android);
             all.InitManagerOnStart = vr;
+            if (vr) EnableQuestFeatures();
             EditorUtility.SetDirty(all);
             EditorUtility.SetDirty(all.Manager);
             AssetDatabase.SaveAssets();
@@ -70,6 +73,23 @@ namespace Branchbound.EditorTools
             });
             if (report.summary.result == BuildResult.Succeeded) Debug.Log("Built " + path);
             else Debug.LogError("Build failed; see the Console above.");
+        }
+
+        /// <summary>Turns on Quest support and the Touch controllers, so nobody has to tick them by hand.</summary>
+        static void EnableQuestFeatures()
+        {
+            FeatureHelpers.RefreshFeatures(BuildTargetGroup.Android);
+            var settings = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
+            if (settings == null) { Debug.LogError("OpenXR settings are missing: open Project Settings > XR Plug-in Management once."); return; }
+            foreach (var feature in settings.GetFeatures())
+            {
+                string type = feature.GetType().Name;
+                if (type != "MetaQuestFeature" && type != "OculusTouchControllerProfile" &&
+                    type != "MetaQuestTouchPlusControllerProfile") continue;
+                feature.enabled = true;
+                EditorUtility.SetDirty(feature);
+            }
+            EditorUtility.SetDirty(settings);
         }
 
         [MenuItem("Branchbound/Bake Map Scenes and Monkey Prefab")]

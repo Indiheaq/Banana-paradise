@@ -116,7 +116,7 @@ module.exports = function createCommands(api) {
   const commands = {
     help: a => (a && !a.owner ? MOD_COMMANDS : Object.keys(commands)).join(' '),
     // ---- meet the owner ----
-    welcome: a => meeting(a, 'Welcome to Banana Paradise, everyone!'),
+    welcome: a => meeting(a, 'Welcome to Banana Tagers, everyone!'),
     photo: a => { roomShot(meetRoom(a) && a, { name: 'photo' }); return 'Photo countdown started'; },
     qa: a => {
       const room = meetRoom(a);
