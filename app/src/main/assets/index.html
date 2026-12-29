@@ -19,25 +19,38 @@ button{font:600 14px system-ui,sans-serif;color:#3a240c;cursor:pointer}
 .panel button{background:#ffd34d;border:2px solid #a87112;border-radius:10px;padding:8px 12px}
 .sw{width:34px;height:34px;padding:0!important;border-radius:50%!important}
 .on{outline:3px solid #b3261e}
+.panel{touch-action:pan-y}
+.panel input{font:600 16px system-ui,sans-serif;padding:8px;border:2px solid #a87112;border-radius:10px;width:11em;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+#ownerBtn{right:90px;top:10px}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.6;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="pill" id="score">🍌 0 / 5</div>
 <button class="pill" id="menuBtn">Menu</button>
+<button class="pill" id="ownerBtn">👑 Owner</button>
+<div id="cross"></div>
 <div class="pill" id="toast"></div>
-<div class="panel" id="start">
-  <h1>🍌 Banana Paradise</h1>
-  <p><b>Your arms are your legs.</b></p>
-  <p>Phone: put a thumb on the <b>lower left</b> or <b>lower right</b> and swipe <b>down</b> to push off. Both thumbs = big jump. Swipe up to reach a wall, then hold still to grab. Drag the <b>top half</b> to look around.</p>
-  <p>Computer: left / right mouse drag = arms (lower screen), drag the top half to look, or use A and D.</p>
-  <button id="go">Play</button>
+<div class="panel" id="owner" hidden>
+  <h1>👑 Owner panel</h1>
+  <div id="locked">
+    <p>Enter your owner code.</p>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Owner code">
+    <div class="row"><button id="unlock">Unlock</button></div>
+  </div>
+  <div id="powers" hidden>
+    <div class="row" id="toggles"></div>
+    <div class="row" id="actions"></div>
+    <p>Fly and noclip: hold a thumb on the lower screen to move where you look.</p>
+  </div>
+  <div class="row"><button id="ownerClose">Close</button></div>
 </div>
 <div class="panel" id="menu" hidden>
   <h1>Your monkey</h1>
   <div>Fur</div><div class="row" id="furs"></div>
   <div>Hat</div><div class="row" id="hats"></div>
   <div class="row"><button id="meet">Go to the stage</button><button id="home">Respawn</button><button id="close">Close</button></div>
-  <p>Browser preview: single player. The mirror monkey by the spawn shows your look.</p>
+  <p>Single player. Swipe down low to push off, swipe up to reach and hold to climb. Drag higher up to look around.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -261,17 +274,30 @@ function moveBody(delta, dt){
 }
 
 const UP = new V(0,1,0);
+const power = {fly:false, noclip:false, speed:false, long:false, lowgrav:false, rainbow:false, tag:true};
+let owner = false;
 function target(a){
   const f = a.finger, rest = new V(a.side*.32, -.42, -.42);
   if (f) {
     const dx = (f.x-f.sx)/innerHeight*2.6, dy = (f.sy-f.y)/innerHeight*2.6;
     rest.x += dx*.6; rest.y += dy; rest.z -= dy*.8;
     rest.clampLength(0, 1.1);
+    if (power.long) rest.multiplyScalar(1.8);
   }
   return rest.applyAxisAngle(UP, yaw).add(head);
 }
 
 function step(dt){
+  const boost = power.speed ? 1.7 : 1;
+  if (power.fly || power.noclip){
+    const flying = arms.some(a => a.finger);
+    const go = new V(-Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw)*Math.cos(pitch))
+      .multiplyScalar(flying ? 5*boost*dt : 0);
+    vel.set(0,0,0); history = []; supported = false;
+    if (power.noclip) head.add(go); else moveBody(go, 0);
+    arms.forEach(a => { a.touching = a.grab = false; a.pos.copy(target(a)); });
+    return;
+  }
   const push = new V(); let n = 0;
   for (const a of arms){
     const t = target(a), f = a.finger;
@@ -294,7 +320,7 @@ function step(dt){
     push.add(d); n++;
   }
   if (n){
-    push.divideScalar(n).clampLength(0, 12*dt);
+    push.divideScalar(n).clampLength(0, 12*boost*dt);
     const before = head.clone();
     vel.set(0,0,0);
     moveBody(push, 0);
@@ -305,11 +331,11 @@ function step(dt){
   }
   if (supported){                      // let go: keep the momentum of the push
     vel.set(0,0,0); history.forEach(v => vel.add(v)); vel.divideScalar(history.length || 1);
-    if (vel.length() > .6) vel.multiplyScalar(both ? 1.45 : 1.18);   // both arms jump harder
+    if (vel.length() > .6) vel.multiplyScalar((both ? 1.45 : 1.18) * boost);   // both arms jump harder
     history = []; supported = false; both = false;
   }
-  vel.y -= 9.81*dt;
-  vel.clampLength(0, 11);
+  vel.y -= (power.lowgrav ? 3 : 9.81)*dt;
+  vel.clampLength(0, 11*boost);
   moveBody(vel.clone().multiplyScalar(dt), dt);
 }
 
@@ -320,20 +346,20 @@ function reset(x,y,z,facing){
 reset(0,1.4,2,0);
 
 // ---------- input ----------
-let playing = false, look = null;
+let playing = true, look = null;
 const keys = {};
 const canvas = renderer.domElement;
 canvas.addEventListener('pointerdown', e => {
   if (!playing) return;
   try { canvas.setPointerCapture(e.pointerId); } catch {}
-  if (e.clientY < innerHeight*0.45) { look = {id:e.pointerId, x:e.clientX, y:e.clientY}; return; }
+  if (e.clientY < innerHeight*0.6) { look = {id:e.pointerId, x:e.clientX, y:e.clientY}; return; }
   const i = e.pointerType === 'mouse' ? (e.button === 2 ? 1 : 0) : (e.clientX < innerWidth/2 ? 0 : 1);
   const a = arms[i];
   if (!a.finger) { a.pos.copy(target(a)); a.finger = {id:e.pointerId, sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY, still:0}; }
 });
 canvas.addEventListener('pointermove', e => {
   if (look && look.id === e.pointerId) {
-    yaw -= (e.clientX-look.x)/innerWidth*3.2;
+    yaw -= (e.clientX-look.x)/innerWidth*4.5;
     pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY-look.y)/innerHeight*2.5));
     look.x = e.clientX; look.y = e.clientY;
     return;
@@ -351,11 +377,67 @@ canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => keys[e.code] = true);
 addEventListener('keyup', e => keys[e.code] = false);
-$('go').onclick = () => { $('start').hidden = true; playing = true; toast('Swipe down with your thumbs to move!'); };
-$('menuBtn').onclick = () => { if (!$('start').hidden) return; $('menu').hidden = !$('menu').hidden; playing = $('menu').hidden; arms.forEach(a => a.finger = null); };
-$('close').onclick = () => { $('menu').hidden = true; playing = true; };
+function show(id){
+  for (const p of ['menu','owner']) $(p).hidden = p !== id;
+  playing = !id; look = null; arms.forEach(a => a.finger = null);
+}
+$('menuBtn').onclick = () => show($('menu').hidden ? 'menu' : null);
+$('ownerBtn').onclick = () => show($('owner').hidden ? 'owner' : null);
+$('ownerClose').onclick = () => show(null);
+$('close').onclick = () => show(null);
 $('home').onclick = () => { reset(0,1.4,2,0); $('close').onclick(); };
 $('meet').onclick = () => { reset(0,1.6,-4,0); pitch = 0; $('close').onclick(); };
+
+// ---------- owner panel ----------
+const CODE_HASH = 'caddd286ba86e8584710129898e07836705d95dc81694ca777552b58788be299';
+const tag = sign('[OWNER]\nDefied_Banana', 3.4,2.0,-1.6, 1.1,0.5, '#ffd83a', '#4a2e14', -0.6);
+tag.visible = false;
+const falling = [];
+function shower(colors, sx,sy,sz, count){
+  for (let i=0;i<count && falling.length<250;i++){
+    const m = mesh(cube, colors[i%colors.length], head.x+Math.random()*10-5, head.y+2+Math.random()*5, head.z+Math.random()*10-5, sx,sy,sz, scene, 0.6);
+    falling.push({m, speed:0.7+Math.random()*1.5, life:6});
+  }
+}
+function toggle(key, label){
+  const b = document.createElement('button');
+  const paint = () => { b.textContent = label + (power[key] ? ': On' : ': Off'); b.classList.toggle('on', power[key]); };
+  b.onclick = () => { if (!owner) return; power[key] = !power[key]; paint(); if (key==='rainbow') dress(); if (key==='tag') tag.visible = power.tag; };
+  paint(); $('toggles').append(b);
+}
+function action(label, run){
+  const b = document.createElement('button'); b.textContent = label;
+  b.onclick = () => { if (!owner) return; show(null); run(); };
+  $('actions').append(b);
+}
+[['fly','Fly'],['noclip','Noclip'],['speed','Speed'],['long','Long arms'],['lowgrav','Low gravity'],['rainbow','Rainbow'],['tag','Owner tag']].forEach(t => toggle(t[0], t[1]));
+action('Sit on throne', () => { reset(0,2.4,-10.1,Math.PI); pitch = -0.15; });
+action('Go to stage', () => reset(0,1.6,-8,Math.PI));
+action('Announce me', () => { toast('🎉 THE OWNER HAS ARRIVED!'); shower([GOLD], .05,.05,.05, 120); });
+action('Confetti', () => shower([0xff5fa2,0x35d0c0,0xffd21e,0x7b4bc4], .09,.01,.06, 150));
+action('Banana rain', () => shower([GOLD], .3,.08,.08, 80));
+action('All bananas', () => { save.got = spots.map((p,i) => i); bananas.forEach(g => g.visible = false); persist(); score(); toast('All golden bananas collected'); });
+action('Lock panel', () => {
+  owner = false; Object.keys(power).forEach(k => power[k] = false); power.tag = true; tag.visible = false;
+  delete save.code; persist(); dress(); $('locked').hidden = false; $('powers').hidden = true;
+  $('toggles').querySelectorAll('button').forEach(b => { b.textContent = b.textContent.replace(': On', ': Off'); b.classList.toggle('on', false); });
+  reset(0,1.4,2,0);
+});
+async function unlock(text, quiet){
+  const clean = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+  const hex = [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2,'0')).join('');
+  if (hex !== CODE_HASH) { if (!quiet) toast('Wrong code'); return false; }
+  owner = true; save.code = clean; persist(); $('code').value = '';
+  $('locked').hidden = true; $('powers').hidden = false;
+  tag.visible = power.tag;
+  $('toggles').lastChild.textContent = 'Owner tag: On'; $('toggles').lastChild.classList.add('on');
+  if (!quiet) toast('Owner panel unlocked');
+  return true;
+}
+$('unlock').onclick = () => unlock($('code').value).catch(() => toast('Could not check the code'));
+if (save.code) unlock(save.code, true).catch(() => {});
+toast('Swipe low to move, drag higher to look');
 
 // ---------- loop ----------
 let last = performance.now();
@@ -364,13 +446,19 @@ function frame(now){
   if (playing && dt > 0) {
     yaw += ((keys.KeyA?1:0) - (keys.KeyD?1:0))*2*dt;
     step(dt);
-    if (head.y < -8) reset(0,1.4,2,0);
+    if (!power.noclip && head.y < -8) reset(0,1.4,2,0);
     const body = head.clone().setY(head.y-.35);
     bananas.forEach((g,i) => {
       if (!g.visible || (g.position.distanceTo(body) > .7 && arms.every(a => a.pos.distanceTo(g.position) > .35))) return;
       g.visible = false; save.got.push(i); persist(); score();
       toast(save.got.length === 5 ? '🎉 All 5 golden bananas found!' : 'Golden banana found!');
     });
+  }
+  if (power.rainbow) furMat.color.setHSL(now/3000 % 1, 0.75, 0.55);
+  for (let i=falling.length-1;i>=0;i--){
+    const f = falling[i];
+    f.m.position.y -= f.speed*dt; f.m.rotation.x += 3*dt; f.life -= dt;
+    if (f.life < 0) { scene.remove(f.m); falling.splice(i,1); }
   }
   camera.position.copy(head); camera.rotation.set(pitch, yaw, 0);
   for (const a of arms){
@@ -389,7 +477,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.bp = {head, vel, arms, step, reset};   // used for testing
+window.bp = {head, vel, arms, step, reset, unlock, power, show};   // used for testing
 </script>
 </body>
 </html>
