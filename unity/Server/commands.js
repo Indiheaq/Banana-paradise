@@ -7,7 +7,7 @@ const MOD_COMMANDS = ['help', 'players', 'kick', 'tempban', 'mute', 'unmute', 'f
 const MODES = ['casual', 'tag', 'infection', 'hideseek', 'parkour'];
 const COLORS = ['cocoa', 'honey', 'ink', 'cloud', 'berry', 'sky', 'moss', 'tangerine', 'grape', 'rose'];
 const COSMETICS = {   // name -> "category:item", matching the shop in the game
-  cap: '0:1', tophat: '0:2', crown: '0:3', party: '0:4', leaf: '0:5', horns: '0:6',
+  cap: '0:1', tophat: '0:2', crown: '0:3', party: '0:4', leaf: '0:5', horns: '0:6', bananabadge: '2:5',
   round: '1:1', shades: '1:2', visor: '1:3',
   bowtie: '2:1', scarf: '2:2', backpack: '2:3', bananacharm: '2:4',
 };

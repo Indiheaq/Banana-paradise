@@ -16,13 +16,13 @@ namespace Branchbound
         {
             new[] { "None", "Cap", "Top Hat", "Crown", "Party", "Leaf", "Horns" },
             new[] { "None", "Round", "Shades", "Visor" },
-            new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm" },
+            new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm", "Banana Badge" },
         };
         public static readonly int[][] Prices =
         {
             new[] { 0, 60, 150, 400, 100, 80, 220 },
             new[] { 0, 70, 120, 250 },
-            new[] { 0, 60, 90, 180, 300 },
+            new[] { 0, 60, 90, 180, 300, 0 },
         };
     }
 
@@ -236,6 +236,19 @@ namespace Branchbound
                 Part(C, extra, new Vector3(0, 0.02f, -0.19f), new Vector3(0.24f, 0.28f, 0.13f), World.Hex(0x3567d6));
             else if (extraId == 4)
                 Part(S, extra, new Vector3(0, 0.06f, 0.17f), new Vector3(0.05f, 0.13f, 0.04f), World.Hex(0xffdd33), Quaternion.Euler(0, 0, 30));
+
+            if (extraId == 5)   // a round badge pinned to the chest
+            {
+                var badge = Group("Badge", extra);
+                badge.localPosition = new Vector3(-0.065f, 0.055f, 0.15f);
+                badge.localRotation = Quaternion.Euler(0, -20, 0);
+                var flat = Quaternion.Euler(90, 0, 0);
+                Part(Y, badge, Vector3.zero, new Vector3(0.124f, 0.005f, 0.124f), World.Hex(0xffcc22), flat);          // gold rim
+                Part(Y, badge, new Vector3(0, 0, 0.003f), new Vector3(0.108f, 0.005f, 0.108f), World.Hex(0xf4f1e8), flat);
+                var banana = BananaBrushes.Create(badge);
+                banana.localPosition = new Vector3(0, -0.035f, 0.012f);
+                banana.localScale = new Vector3(0.2f, 0.2f, 0.08f);   // pressed flat like an emblem
+            }
 
             for (int i = 0; i < 2; i++)
             {
