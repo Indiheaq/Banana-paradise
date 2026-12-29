@@ -237,17 +237,11 @@ namespace Branchbound
             else if (extraId == 4)
                 Part(S, extra, new Vector3(0, 0.06f, 0.17f), new Vector3(0.05f, 0.13f, 0.04f), World.Hex(0xffdd33), Quaternion.Euler(0, 0, 30));
 
-            if (extraId == 5)   // a round badge pinned to the chest
+            if (extraId == 5)   // a big banana badge across the chest, with no backing disc
             {
-                var badge = Group("Badge", extra);
-                badge.localPosition = new Vector3(-0.065f, 0.055f, 0.15f);
-                badge.localRotation = Quaternion.Euler(0, -20, 0);
-                var flat = Quaternion.Euler(90, 0, 0);
-                Part(Y, badge, Vector3.zero, new Vector3(0.124f, 0.005f, 0.124f), World.Hex(0xffcc22), flat);          // gold rim
-                Part(Y, badge, new Vector3(0, 0, 0.003f), new Vector3(0.108f, 0.005f, 0.108f), World.Hex(0xf4f1e8), flat);
-                var banana = BananaBrushes.Create(badge);
-                banana.localPosition = new Vector3(0, -0.035f, 0.012f);
-                banana.localScale = new Vector3(0.2f, 0.2f, 0.08f);   // pressed flat like an emblem
+                var badge = BananaBrushes.Create(extra);
+                badge.localPosition = new Vector3(0, -0.06f, 0.165f);
+                badge.localScale = new Vector3(0.5f, 0.5f, 0.2f);   // flattened so it sits against the chest
             }
 
             for (int i = 0; i < 2; i++)
