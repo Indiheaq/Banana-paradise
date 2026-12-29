@@ -14,15 +14,15 @@ namespace Branchbound
         public static readonly string[] Categories = { "Hat", "Glasses", "Extra" };
         public static readonly string[][] Names =
         {
-            new[] { "None", "Cap", "Top Hat", "Crown", "Party", "Leaf", "Horns" },
+            new[] { "None", "Cap", "Top Hat", "Crown", "Party", "Leaf", "Horns", "Video Star Cap", "Music Note Cap", "Gold Headphones" },
             new[] { "None", "Round", "Shades", "Visor" },
-            new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm", "Banana Badge" },
+            new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm", "Banana Badge", "Creator Banana" },
         };
         public static readonly int[][] Prices =
         {
-            new[] { 0, 60, 150, 400, 100, 80, 220 },
+            new[] { 0, 60, 150, 400, 100, 80, 220, 120, 120, 500 },
             new[] { 0, 70, 120, 250 },
-            new[] { 0, 60, 90, 180, 300, 0 },
+            new[] { 0, 60, 90, 180, 300, 0, 150 },
         };
     }
 
@@ -59,7 +59,7 @@ namespace Branchbound
         }
 
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
-        const int Sides = 20;
+        const int Sides = 28;
 
         /// <summary>Spins a side profile (height, radius pairs from bottom to top) into a smooth solid.</summary>
         static Mesh Lathe(string key, params Vector2[] profile)
@@ -98,8 +98,9 @@ namespace Branchbound
         // A limb bone, sized like Unity's cylinder (2 tall, 1 wide) with a muscle bulge and a narrower far end.
         static Mesh Limb(string key, float middle, float end)
         {
-            return Lathe(key, new Vector2(-1f, 0.5f), new Vector2(-0.4f, middle * 0.5f), new Vector2(0.4f, (middle + end) * 0.25f),
-                new Vector2(1f, end * 0.5f));
+            return Lathe(key, new Vector2(-1f, 0.5f), new Vector2(-0.7f, (1f + middle) * 0.255f), new Vector2(-0.4f, middle * 0.5f),
+                new Vector2(0f, middle * 0.36f + end * 0.13f), new Vector2(0.4f, (middle + end) * 0.25f),
+                new Vector2(0.7f, end * 0.52f), new Vector2(1f, end * 0.5f));
         }
 
         public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex)
@@ -150,6 +151,7 @@ namespace Branchbound
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.16f), Vector3.one * 0.055f, White);
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.187f), Vector3.one * 0.028f, Dark);
                 Part(S, head, new Vector3(s * 0.058f, 0.045f, 0.2f), Vector3.one * 0.009f, White);                // eye shine
+                Part(S, head, new Vector3(s * 0.065f, 0.056f, 0.162f), new Vector3(0.062f, 0.026f, 0.044f), f);       // eyelid
                 Part(S, head, new Vector3(s * 0.065f, 0.082f, 0.15f), new Vector3(0.09f, 0.035f, 0.06f), f,     // brow
                     Quaternion.Euler(0, 0, -s * 10));
                 Part(S, head, new Vector3(s * 0.022f, -0.045f, 0.197f), new Vector3(0.018f, 0.012f, 0.012f), Dark);  // nostril
@@ -157,6 +159,7 @@ namespace Branchbound
                 Part(C, head, new Vector3(s * 0.022f, -0.092f, 0.197f), new Vector3(0.048f, 0.008f, 0.008f), Dark,  // smile
                     Quaternion.Euler(0, 0, s * 18));
             }
+            if (hatId == 0 || hatId == 9)
             for (int k = -1; k <= 1; k++)   // hair tuft
                 Part(S, head, new Vector3(k * 0.035f, 0.17f - Mathf.Abs(k) * 0.012f, 0.03f), new Vector3(0.035f, 0.09f, 0.035f), f,
                     Quaternion.Euler(15, 0, -k * 28));
@@ -190,6 +193,41 @@ namespace Branchbound
                     for (int s = -1; s <= 1; s += 2)
                         Part(S, hat, new Vector3(s * 0.1f, 0.18f, 0.02f), new Vector3(0.05f, 0.15f, 0.05f), World.Hex(0xfff0c8), Quaternion.Euler(0, 0, -s * 30));
                     break;
+                case 7:   // red cap with a film clapperboard
+                    Cap(hat, World.Hex(0xd63a3a));
+                    var clap = Group("Clapper", hat);
+                    clap.localPosition = new Vector3(0, 0.15f, 0.134f);
+                    clap.localRotation = Quaternion.Euler(-24, 0, 0);
+                    Clapper(clap);
+                    break;
+                case 8:   // black cap with a music note
+                    Cap(hat, Dark);
+                    var note = Group("Note", hat);
+                    note.localPosition = new Vector3(0, 0.15f, 0.138f);
+                    note.localRotation = Quaternion.Euler(-24, 0, 0);
+                    Part(S, note, new Vector3(-0.012f, -0.022f, 0), new Vector3(0.034f, 0.026f, 0.014f), World.Hex(0x9b5cff));
+                    Part(C, note, new Vector3(0.002f, 0.004f, 0), new Vector3(0.008f, 0.056f, 0.008f), World.Hex(0x9b5cff));
+                    Part(C, note, new Vector3(0.015f, 0.024f, 0), new Vector3(0.03f, 0.012f, 0.008f), World.Hex(0x35e08a),
+                        Quaternion.Euler(0, 0, -30));
+                    break;
+                case 9:   // golden creator headphones with a microphone
+                    var gold = World.Hex(0xffc629);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float from = i * 15f * Mathf.Deg2Rad, to = (i + 1) * 15f * Mathf.Deg2Rad;
+                        Segment(Shaped(Limb("band", 1f, 1f), hat, gold, "Band"), new Vector3(Mathf.Cos(from) * 0.2f, 0.03f + Mathf.Sin(from) * 0.19f, 0),
+                            new Vector3(Mathf.Cos(to) * 0.2f, 0.03f + Mathf.Sin(to) * 0.19f, 0), 0.028f, true);
+                        Part(S, hat, new Vector3(Mathf.Cos(to) * 0.2f, 0.03f + Mathf.Sin(to) * 0.19f, 0), Vector3.one * 0.028f, gold);
+                    }
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        Part(S, hat, new Vector3(s * 0.195f, 0.025f, 0), new Vector3(0.07f, 0.13f, 0.11f), gold);
+                        Part(S, hat, new Vector3(s * 0.225f, 0.025f, 0), new Vector3(0.03f, 0.07f, 0.06f), World.Hex(0xfff0a8));
+                    }
+                    Segment(Shaped(Limb("band", 1f, 1f), hat, gold, "Boom"), new Vector3(0.21f, -0.01f, 0.02f),
+                        new Vector3(0.11f, -0.1f, 0.18f), 0.014f, true);
+                    Part(S, hat, new Vector3(0.11f, -0.1f, 0.18f), Vector3.one * 0.038f, Dark);
+                    break;
             }
             glasses = Group("Glasses", head);
             if (glassesId == 1 || glassesId == 2)
@@ -203,9 +241,10 @@ namespace Branchbound
                 Part(C, glasses, new Vector3(0, 0.04f, 0.19f), new Vector3(0.26f, 0.06f, 0.04f), World.Hex(0x36f2ff));
 
             torso = Group("Torso", transform);
-            var chest = Shaped(Lathe("torso", new Vector2(-0.26f, 0f), new Vector2(-0.235f, 0.09f), new Vector2(-0.16f, 0.13f),
-                new Vector2(-0.05f, 0.14f), new Vector2(0.06f, 0.185f), new Vector2(0.14f, 0.18f), new Vector2(0.19f, 0.12f),
-                new Vector2(0.215f, 0f)), torso, f, "Chest");
+            var chest = Shaped(Lathe("torso", new Vector2(-0.262f, 0f), new Vector2(-0.255f, 0.05f), new Vector2(-0.235f, 0.09f),
+                new Vector2(-0.2f, 0.118f), new Vector2(-0.16f, 0.132f), new Vector2(-0.1f, 0.138f), new Vector2(-0.05f, 0.145f),
+                new Vector2(0f, 0.165f), new Vector2(0.06f, 0.185f), new Vector2(0.11f, 0.187f), new Vector2(0.15f, 0.173f),
+                new Vector2(0.185f, 0.135f), new Vector2(0.208f, 0.075f), new Vector2(0.215f, 0f)), torso, f, "Chest");
             chest.localScale = new Vector3(1f, 1f, 0.78f);
             // Curled tail, starting inside the lower back.
             Vector3 previous = new Vector3(0, -0.18f, -0.07f);
@@ -245,11 +284,23 @@ namespace Branchbound
                 badge.localScale = new Vector3(0.38f, 0.38f, 0.15f);
             }
 
+            if (extraId == 6)   // a banana with a film clapperboard sticker
+            {
+                var creator = BananaBrushes.Create(extra, false);
+                creator.localPosition = new Vector3(-0.075f, -0.007f, 0.147f);
+                creator.localRotation = Quaternion.Euler(0, -20, 0);
+                creator.localScale = new Vector3(0.38f, 0.38f, 0.15f);
+                var sticker = Group("Sticker", creator);
+                sticker.localPosition = new Vector3(0, 0.14f, 0.074f);
+                sticker.localScale = new Vector3(1.5f, 1.5f, 1f);
+                Clapper(sticker);
+            }
+
             for (int i = 0; i < 2; i++)
             {
                 upper[i] = Shaped(Limb("upper", 1.08f, 0.72f), transform, f, "UpperArm");
                 lower[i] = Shaped(Limb("lower", 1.15f, 0.62f), transform, f, "Forearm");
-                shoulderBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.13f, f);
+                shoulderBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.145f, f);
                 elbowBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.09f, f);
                 wristBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.075f, f);
                 hand[i] = Group("Hand", transform);
@@ -280,6 +331,23 @@ namespace Branchbound
             }
             if (hidden) SetHidden(true);
 
+        }
+
+        static void Cap(Transform hat, Color color)
+        {
+            Part(PrimitiveType.Sphere, hat, new Vector3(0, 0.12f, 0), new Vector3(0.28f, 0.16f, 0.28f), color);
+            Part(PrimitiveType.Cube, hat, new Vector3(0, 0.12f, 0.17f), new Vector3(0.18f, 0.02f, 0.12f), color);
+        }
+
+        static void Clapper(Transform parent)
+        {
+            const PrimitiveType C = PrimitiveType.Cube;
+            Part(C, parent, new Vector3(0, -0.008f, 0), new Vector3(0.066f, 0.04f, 0.01f), Dark);
+            Part(C, parent, new Vector3(0, 0.022f, 0), new Vector3(0.07f, 0.015f, 0.011f), White, Quaternion.Euler(0, 0, 9));
+            for (int k = -1; k <= 1; k++)
+                Part(C, parent, new Vector3(k * 0.022f, 0.022f + k * 0.0035f, 0.002f), new Vector3(0.008f, 0.018f, 0.011f), Dark,
+                    Quaternion.Euler(0, 0, -25));
+            Part(C, parent, new Vector3(0, -0.008f, 0.002f), new Vector3(0.046f, 0.006f, 0.01f), White);
         }
 
         /// <summary>A finger bone with rounded ends, so bones always meet.</summary>
@@ -327,7 +395,7 @@ namespace Branchbound
                 shoulderBall[i].position = shoulder;
                 elbowBall[i].position = elbow;
                 wristBall[i].position = wrist;
-                shoulderBall[i].localScale = Vector3.one * 0.13f * Size;
+                shoulderBall[i].localScale = Vector3.one * 0.145f * Size;
                 elbowBall[i].localScale = Vector3.one * 0.092f * Size;
                 wristBall[i].localScale = Vector3.one * 0.065f * Size;
             }

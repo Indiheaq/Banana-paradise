@@ -41,7 +41,7 @@ namespace Branchbound
             r.tag.anchor = TextAnchor.LowerCenter;   // rank lines stack above the name
             string rank = "";
             if ((p.flags & 1) != 0) rank += "<color=#ffc933>[OWNER]</color>\n";
-            if ((p.flags & 2) != 0) rank += "<color=#d27bff>[CREATOR]</color>\n";
+            if ((p.flags & 2) != 0) rank += "<color=#d27bff><b>• CONTENT CREATOR •</b></color>\n";
             if ((p.flags & 16) != 0) rank += "<color=#4dff9a>[TESTER]</color>\n";
             if ((p.flags & 32) != 0) rank += "<color=#53c8ff>[MOD]</color>\n";
             r.tag.text = rank + p.name;

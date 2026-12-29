@@ -13,14 +13,15 @@ namespace Branchbound
         }
 
         const float S = 1f / 1600f;   // drawing units to metres
-        static readonly Dictionary<int, Mesh> cache = new Dictionary<int, Mesh>();
+        static readonly Dictionary<int, Mesh> withBrushes = new Dictionary<int, Mesh>(), plain = new Dictionary<int, Mesh>();
         static Dictionary<int, Part> parts;
 
-        public static Transform Create(Transform parent)
+        public static Transform Create(Transform parent, bool brushes = true)
         {
+            var cache = brushes ? withBrushes : plain;
             var root = new GameObject("BananaBrushes").transform;
             root.SetParent(parent, false);
-            if (cache.Count == 0 || cache[0xffd93b] == null) Build();
+            if (cache.Count == 0 || cache[0xffd93b] == null) Build(cache, brushes);
             foreach (var pair in cache)
             {
                 var go = new GameObject("BananaPart");
@@ -192,7 +193,7 @@ namespace Branchbound
             }
         }
 
-        static void Build()
+        static void Build(Dictionary<int, Mesh> cache, bool brushes)
         {
             parts = new Dictionary<int, Part>();
             cache.Clear();
@@ -200,12 +201,15 @@ namespace Branchbound
             Profile(0xfff6d6, 426, new[] { 330f, 250, 190, 150, 130, 122 }, new[] { 88f, 82, 70, 52, 30, 4 }, 14, 18);
             Tube(0x6b4a1f, new[] { P(440, 735), P(432, 710), P(428, 695) }, new[] { 24f, 21, 26 }, 10);
             Flap(0, 1f); Flap(180, 1f); Flap(90, 0.8f); Flap(270, 0.85f);
-            Brush(P(165, 228, 34), P(630, 665, 34), 0xfff200);
-            Brush(P(665, 215, -34), P(215, 665, -34), 0x1e6bff);
-            Brush(P(125, 485), P(700, 440), 0x18181a);
-            Splotch(412, 405, 0x1e6bff);
-            Splotch(408, 520, 0xfff200);
-            Splotch(447, 612, 0x18181a);
+            if (brushes)
+            {
+                Brush(P(165, 228, 34), P(630, 665, 34), 0xfff200);
+                Brush(P(665, 215, -34), P(215, 665, -34), 0x1e6bff);
+                Brush(P(125, 485), P(700, 440), 0x18181a);
+                Splotch(412, 405, 0x1e6bff);
+                Splotch(408, 520, 0xfff200);
+                Splotch(447, 612, 0x18181a);
+            }
             foreach (var pair in parts)
             {
                 var mesh = new Mesh { name = "Banana_" + pair.Key.ToString("x6") };
