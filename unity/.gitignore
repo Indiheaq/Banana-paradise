@@ -1,0 +1,11 @@
+Library/
+Temp/
+Logs/
+Builds/
+UserSettings/
+obj/
+Server/bans.json
+Server/owner-code.txt
+Server/tags.json
+Server/config.json
+Server/moderation.log

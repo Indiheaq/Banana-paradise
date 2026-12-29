@@ -1,0 +1,4 @@
+<linker>
+  <!-- Colliders are created from code; keep them from being stripped out of device builds. -->
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all" />
+</linker>

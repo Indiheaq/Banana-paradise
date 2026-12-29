@@ -1,0 +1,114 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
+using UnityEngine;
+
+namespace Branchbound.EditorTools
+{
+    /// <summary>Menu: Branchbound > ... (scene, settings, baking and APK builds).</summary>
+    public static class ProjectSetup
+    {
+        const string Root = "Assets/MonkeyGame";
+        const string Boot = Root + "/Scenes/Boot.unity";
+        const string OpenXR = "UnityEngine.XR.OpenXR.OpenXRLoader";
+
+        [MenuItem("Branchbound/1. Set Up Project")]
+        public static void SetUp()
+        {
+            Directory.CreateDirectory(Root + "/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Maps enable fog at runtime; the build keeps the fog shader variants only if a scene uses fog.
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            EditorSceneManager.SaveScene(scene, Boot);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Boot, true) };
+
+            PlayerSettings.companyName = "Branchbound";
+            PlayerSettings.productName = "Banana Paradise";
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.branchbound.game");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.forceInternetPermission = true;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            AssetDatabase.SaveAssets();
+            Debug.Log("Branchbound set up. Press Play to try it with mouse and keyboard.");
+        }
+
+        [MenuItem("Branchbound/2. Build Quest APK")]
+        public static void BuildQuest() { Build(true, "Builds/Branchbound-Quest.apk"); }
+
+        [MenuItem("Branchbound/3. Build Android Phone APK")]
+        public static void BuildPhone() { Build(false, "Builds/Branchbound-Phone.apk"); }
+
+        static void Build(bool vr, string path)
+        {
+            if (!File.Exists(Boot)) SetUp();
+            var all = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
+            if (all == null || all.Manager == null)
+            {
+                EditorUtility.DisplayDialog("Branchbound", "Open Project Settings > XR Plug-in Management (Android tab) once, then build again.", "OK");
+                SettingsService.OpenProjectSettings("Project/XR Plug-in Management");
+                return;
+            }
+            if (vr) XRPackageMetadataStore.AssignLoader(all.Manager, OpenXR, BuildTargetGroup.Android);
+            else XRPackageMetadataStore.RemoveLoader(all.Manager, OpenXR, BuildTargetGroup.Android);
+            all.InitManagerOnStart = vr;
+            EditorUtility.SetDirty(all);
+            EditorUtility.SetDirty(all.Manager);
+            AssetDatabase.SaveAssets();
+
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)(vr ? 32 : 26);
+            Directory.CreateDirectory("Builds");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { Boot }, locationPathName = path, target = BuildTarget.Android,
+            });
+            if (report.summary.result == BuildResult.Succeeded) Debug.Log("Built " + path);
+            else Debug.LogError("Build failed; see the Console above.");
+        }
+
+        [MenuItem("Branchbound/Bake Map Scenes and Monkey Prefab")]
+        public static void Bake()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            SaveData.Load();
+            Directory.CreateDirectory(Root + "/Scenes");
+            Directory.CreateDirectory(Root + "/Prefabs");
+            Directory.CreateDirectory(Root + "/Materials");
+            for (int i = 0; i < Maps.Names.Length; i++)
+            {
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+                var root = new GameObject(Maps.Names[i]);
+                Maps.Build(i, root.transform);
+                SaveMaterials(root);
+                EditorSceneManager.SaveScene(scene, Root + "/Scenes/" + Maps.Names[i] + "Preview.unity");
+            }
+            var monkey = MonkeyAvatar.Create("Monkey", false);
+            monkey.SetPose(new Vector3(0, 1.2f, 0), Quaternion.identity, new Vector3(-0.4f, 0.7f, 0.3f), Quaternion.identity,
+                new Vector3(0.4f, 0.7f, 0.3f), Quaternion.identity);
+            SaveMaterials(monkey.gameObject);
+            PrefabUtility.SaveAsPrefabAsset(monkey.gameObject, Root + "/Prefabs/Monkey.prefab");
+            Object.DestroyImmediate(monkey.gameObject);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(Root + "/Scenes/ForestPreview.unity");
+        }
+
+        static void SaveMaterials(GameObject root)
+        {
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                var m = r.sharedMaterial;
+                if (m == null || AssetDatabase.Contains(m) || !m.name.StartsWith("BB_")) continue;
+                string path = Root + "/Materials/" + m.name + ".mat";
+                var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (existing != null) r.sharedMaterial = existing;
+                else AssetDatabase.CreateAsset(m, path);
+            }
+        }
+    }
+}

@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Branchbound
+{
+    /// <summary>Local save: profile, currency, unlocks and settings.</summary>
+    [Serializable]
+    public class SaveData
+    {
+        public string name = "";
+        public int color, hat, glasses, accessory;
+        public int coins = 100;
+        public List<string> owned = new List<string>();
+        public List<string> secrets = new List<string>();
+        public string lastDaily = "";
+        public int streak;
+        public bool micOn = true;
+        public bool smoothTurn;
+        public float voiceVolume = 1f;
+        public string server = "192.168.1.10";
+        public int tutorialStep;
+        public string deviceId = "", ownerKey = "";
+        public bool ownerTag = true, creatorTag = true, testerTag;
+        public float[] bestTimes = new float[6];
+
+        const string Key = "branchbound.save";
+        public static SaveData Current;
+
+        public static void Load()
+        {
+            Current = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key, "{}")) ?? new SaveData();
+            if (string.IsNullOrEmpty(Current.name)) Current.name = "Monkey" + UnityEngine.Random.Range(100, 999);
+            if (string.IsNullOrEmpty(Current.deviceId)) { Current.deviceId = Guid.NewGuid().ToString("N"); Save(); }
+            if (Current.bestTimes == null || Current.bestTimes.Length != 6) Current.bestTimes = new float[6];
+        }
+
+        public static void Save()
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(Current));
+            PlayerPrefs.Save();
+        }
+
+        public void AddCoins(int amount) { coins += amount; Save(); }
+
+        public bool Owns(string item) { return owned.Contains(item); }
+
+        public bool Buy(string item, int price)
+        {
+            if (Owns(item)) return true;
+            if (coins < price) return false;
+            coins -= price;
+            owned.Add(item);
+            Save();
+            return true;
+        }
+
+        /// <summary>Returns coins granted, or 0 if already claimed today. Streak adds up to +60.</summary>
+        public int ClaimDaily()
+        {
+            DateTime today = DateTime.UtcNow.Date;
+            string key = today.ToString("yyyy-MM-dd");
+            // Ordinal compare also refuses a clock that was turned backwards.
+            if (string.CompareOrdinal(key, lastDaily) <= 0) return 0;
+            streak = lastDaily == today.AddDays(-1).ToString("yyyy-MM-dd") ? streak + 1 : 1;
+            lastDaily = key;
+            int reward = 50 + Mathf.Min(streak - 1, 6) * 10;
+            AddCoins(reward);
+            return reward;
+        }
+    }
+}
