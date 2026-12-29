@@ -25,13 +25,17 @@ button{font:600 14px system-ui,sans-serif;color:#3a240c;cursor:pointer}
 #score{left:max(10px,env(safe-area-inset-left))}
 #menuBtn{right:max(10px,env(safe-area-inset-right))}
 #ownerBtn{right:calc(max(10px,env(safe-area-inset-right)) + 80px)}
+#score{background:none;border:0;color:#fff;font-size:18px;text-shadow:0 2px 3px #000}
+button.hud{width:40px;height:40px;padding:0;border-radius:50%;background:rgba(20,40,20,.45);border:0;color:#fff;font-size:20px}
+button.hud#ownerBtn{right:calc(max(10px,env(safe-area-inset-right)) + 50px)}
+#toast{background:rgba(20,30,10,.6);border:0;color:#ffe36e}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.6;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="pill" id="score">🍌 0 / 5</div>
-<button class="pill" id="menuBtn">Menu</button>
-<button class="pill" id="ownerBtn">👑 Owner</button>
+<button class="pill hud" id="menuBtn" aria-label="Menu">☰</button>
+<button class="pill hud" id="ownerBtn" aria-label="Owner panel">👑</button>
 <div id="cross"></div>
 <div class="pill" id="toast"></div>
 <div class="panel" id="owner" hidden>
@@ -66,9 +70,9 @@ const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xffdf9e);
-scene.fog = new THREE.Fog(0xffdf9e, 22, 55);
-const camera = new THREE.PerspectiveCamera(75, 1, 0.04, 90);
+scene.background = new THREE.Color(0xffdf9e);   // warm evening sky
+scene.fog = new THREE.Fog(0xffdf9e, 30, 85);
+const camera = new THREE.PerspectiveCamera(75, 1, 0.04, 140);
 camera.rotation.order = 'YXZ';
 scene.add(new THREE.HemisphereLight(0xfff2d0, 0x6b5a30, 0.85));
 const sun = new THREE.DirectionalLight(0xffe2ad, 0.65);
@@ -118,9 +122,9 @@ function sign(text, x,y,z, w,h, color, bg, turn){
 }
 
 const WOOD=0xe0a94a, DARK=0x8a5a2b, GOLD=0xffc81f, RED=0xc0392f, LEAF=0x2f9a4a, GRASS=0x6fae3f, ROCK=0x8d8272;
-box(0,-0.5,0, 34,1,34, GRASS);
+box(0,-0.5,0, 100,1,100, GRASS);
 box(0,-0.02,-5, 14,0.06,12, WOOD, false);
-for (const s of [-1,1]) { box(s*17,3,0, 1,6,34, DARK); box(0,3,s*17, 34,6,1, DARK); }
+for (const s of [-1,1]) { box(s*50,5,0, 1,10,100, 0x3f7a38); box(0,5,s*50, 100,10,1, 0x3f7a38); }
 
 // Stage, steps, throne and sign
 box(0,0.4,-9, 8,0.8,5, DARK);
@@ -175,6 +179,27 @@ for (let i=0;i<50;i++){
   const a = i*2.4, r = 14+(i%3);
   orb(Math.max(-16,Math.min(16,Math.sin(a)*r*1.2)), .25, Math.max(-16,Math.min(16,Math.cos(a)*r*1.2)), 1.1,.6,1.1, i%3?LEAF:0x58b947);
 }
+
+// ---------- the open jungle around the clearing ----------
+let seed = 7;
+const rnd = (a,b) => { seed = (seed*16807) % 2147483647; return a + seed/2147483647*(b-a); };
+const outside = () => { let x, z; do { x = rnd(-46,46); z = rnd(-46,46); } while (Math.abs(x) < 19 && Math.abs(z) < 19); return [x,z]; };
+for (let i=0;i<60;i++){                       // tall trees with branches to climb
+  const [x,z] = outside(), h = rnd(4,8);
+  box(x,h/2,z, .6,h,.6, DARK);
+  box(x+.9,h*0.45,z, 1.4,.22,.35, DARK); box(x,h*0.7,z-.9, .35,.22,1.4, DARK);
+  orb(x,h+.5,z, rnd(2.6,4),1.8,rnd(2.6,4), i%2 ? LEAF : 0x58b947);
+}
+for (let i=0;i<35;i++){ const [x,z] = outside(), r = rnd(.6,2.2); box(x,r/2,z, r*1.5,r,r*1.3, ROCK); }
+for (const [x,z] of [[-32,-30],[33,-28],[-30,32],[34,33],[0,38],[38,2]]) {   // treehouses with steps
+  box(x,3,z, 5,.3,5, WOOD); box(x,6,z, 5.6,.25,5.6, RED);
+  for (const s of [-1,1]) for (const t of [-1,1]) box(x+s*2.3,3,z+t*2.3, .3,6,.3, DARK);
+  for (let i=0;i<3;i++) box(x-3.3-(2-i)*1.1, .6+i*.85, z, 1,.2,1.6, WOOD);
+  banana(x,3.8,z, .5, .5);
+}
+for (let i=0;i<9;i++) box(-24+i*1.7, .5+i*.45, -38, 1.3,.3,1.3, ROCK);        // climbing run
+box(-7,4.6,-38, 6,.3,6, WOOD);
+box(30,.03,-6, 12,.06,16, 0x3fb8d8, false, .25);                               // pond
 
 // ---------- collectibles and state ----------
 const spots = [[-9,5.6,-6],[11.5,5.8,11],[-8,3.6,8],[0,1.9,-9],[-15,0.6,-15]];
