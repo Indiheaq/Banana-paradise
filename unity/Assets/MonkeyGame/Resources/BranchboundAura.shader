@@ -53,7 +53,7 @@ Shader "Branchbound/Aura"
             {
                 float facing = saturate(dot(normalize(i.normal), normalize(i.view)));
                 // Brightest in a soft ring near the edge, clear over the middle and at the very rim.
-                float glow = pow(1.0 - facing, 1.4) * smoothstep(0.0, 0.3, facing) * 2.2;
+                float glow = pow(1.0 - facing, 1.4) * smoothstep(0.0, 0.65, facing) * 1.8;
                 float breathe = 0.85 + 0.15 * sin(_Time.y * 3.0);
                 return fixed4(_Color.rgb, saturate(_Color.a * glow * breathe));
             }

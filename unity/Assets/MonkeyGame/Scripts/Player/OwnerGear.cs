@@ -104,7 +104,7 @@ namespace Branchbound
                 label.transform.localRotation = Quaternion.Euler(0, 180, 0);   // readable from the front
             }
             if ((gear & YellowGlow) != 0)
-                Glow(torso, new Vector3(0, 0.02f, 0), new Vector3(0.78f, 0.9f, 0.62f), new Color(1f, 0.92f, 0.1f, 0.75f));
+                Glow(torso, new Vector3(0, 0.02f, 0), new Vector3(0.78f, 0.9f, 0.62f), new Color(1f, 0.92f, 0.1f, 0.65f));
             if ((gear & GodAura) != 0)
             {
                 Glow(torso, new Vector3(0, 0.08f, 0), new Vector3(1.05f, 1.25f, 0.9f), new Color(1f, 0.72f, 0.15f, 0.6f));
