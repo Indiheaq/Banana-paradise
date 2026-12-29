@@ -8,6 +8,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
       - run: dotnet build compile-check/check.csproj -nologo -clp:NoSummary
+      - name: Confirm the game classes were really compiled
+        run: |
+          echo "Source files: $(find unity/Assets/MonkeyGame/Scripts -name '*.cs' | wc -l)"
+          for c in GameManager ArmLocomotion PlayerRig NetClient MeetingArea ParadiseMap MenuBoard VoiceChat OwnerTools; do
+            [ "$c" = VoiceChat ] && c=VoiceCapture
+            grep -aq "$c" compile-check/bin/Debug/netstandard2.1/check.dll || { echo "missing $c"; exit 1; }
+            echo "compiled $c"
+          done
   server:
     runs-on: ubuntu-latest
     steps:
