@@ -16,13 +16,13 @@ namespace Branchbound
         {
             new[] { "None", "Cap", "Top Hat", "Crown", "Party", "Leaf", "Horns", "Video Star Cap", "Music Note Cap", "Gold Headphones" },
             new[] { "None", "Round", "Shades", "Visor" },
-            new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm", "Banana Badge", "Creator Banana" },
+            new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm", "Banana Badge", "Creator Banana", "Golden Banana" },
         };
         public static readonly int[][] Prices =
         {
             new[] { 0, 60, 150, 400, 100, 80, 220, 120, 120, 500 },
             new[] { 0, 70, 120, 250 },
-            new[] { 0, 60, 90, 180, 300, 0, 150 },
+            new[] { 0, 60, 90, 180, 300, 0, 150, 1000 },
         };
     }
 
@@ -295,6 +295,17 @@ namespace Branchbound
                 Clapper(sticker);
             }
 
+            if (extraId == 7)   // the brush banana in solid gold, with sparkles
+            {
+                var golden = BananaBrushes.Create(extra, true, true);
+                golden.localPosition = new Vector3(-0.075f, -0.007f, 0.147f);
+                golden.localRotation = Quaternion.Euler(0, -20, 0);
+                golden.localScale = new Vector3(0.38f, 0.38f, 0.15f);
+                Sparkle(extra, new Vector3(-0.155f, 0.12f, 0.145f), 0.042f);
+                Sparkle(extra, new Vector3(0.0f, 0.085f, 0.165f), 0.028f);
+                Sparkle(extra, new Vector3(-0.135f, 0.0f, 0.15f), 0.024f);
+            }
+
             for (int i = 0; i < 2; i++)
             {
                 upper[i] = Shaped(Limb("upper", 1.08f, 0.72f), transform, f, "UpperArm");
@@ -336,6 +347,13 @@ namespace Branchbound
         {
             Part(PrimitiveType.Sphere, hat, new Vector3(0, 0.12f, 0), new Vector3(0.28f, 0.16f, 0.28f), color);
             Part(PrimitiveType.Cube, hat, new Vector3(0, 0.12f, 0.17f), new Vector3(0.18f, 0.02f, 0.12f), color);
+        }
+
+        static void Sparkle(Transform parent, Vector3 at, float size)
+        {
+            var color = World.Hex(0xfff7c2);
+            Part(PrimitiveType.Sphere, parent, at, new Vector3(size, size * 0.16f, size * 0.16f), color);
+            Part(PrimitiveType.Sphere, parent, at, new Vector3(size * 0.16f, size, size * 0.16f), color);
         }
 
         static void Clapper(Transform parent)

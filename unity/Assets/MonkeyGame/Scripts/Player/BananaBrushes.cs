@@ -16,7 +16,7 @@ namespace Branchbound
         static readonly Dictionary<int, Mesh> withBrushes = new Dictionary<int, Mesh>(), plain = new Dictionary<int, Mesh>();
         static Dictionary<int, Part> parts;
 
-        public static Transform Create(Transform parent, bool brushes = true)
+        public static Transform Create(Transform parent, bool brushes = true, bool golden = false)
         {
             var cache = brushes ? withBrushes : plain;
             var root = new GameObject("BananaBrushes").transform;
@@ -27,9 +27,26 @@ namespace Branchbound
                 var go = new GameObject("BananaPart");
                 go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = pair.Value;
-                go.AddComponent<MeshRenderer>().sharedMaterial = World.Mat(World.Hex(pair.Key));
+                go.AddComponent<MeshRenderer>().sharedMaterial = golden
+                    ? World.Mat(World.Hex(Gold(pair.Key)), 0.3f) : World.Mat(World.Hex(pair.Key));
             }
             return root;
+        }
+
+        // Paint colours stay as they are; everything else turns to shades of gold.
+        static int Gold(int color)
+        {
+            switch (color)
+            {
+                case 0xffd93b: return 0xffbf1f;   // peel
+                case 0xfff0b8:
+                case 0xfff6d6: return 0xfff1a8;   // fruit
+                case 0x6b4a1f: return 0xb8860b;   // stem
+                case 0x8a5228: return 0xd99a14;   // brush handles
+                case 0xc9ced6: return 0xffe680;   // brush collars
+                case 0x3a2806: return 0x8a6508;   // holes
+                default: return color;
+            }
         }
 
         static Vector3 P(float x, float y, float z = 0f) { return new Vector3((x - 428f) * S, (700f - y) * S, z * S); }
