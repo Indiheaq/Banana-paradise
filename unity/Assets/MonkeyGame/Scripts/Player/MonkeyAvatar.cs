@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -25,10 +26,11 @@ namespace Branchbound
         };
     }
 
-    /// <summary>Legless monkey built from primitives: head, torso, two jointed arms and hands.</summary>
+    /// <summary>Legless monkey with shaped meshes: every limb meets its neighbour at a rounded joint.</summary>
     public class MonkeyAvatar : MonoBehaviour
     {
-        Transform head, torso, hat, glasses, extra;
+        Transform head, torso, neck, hat, glasses, extra;
+        readonly Transform[] shoulderBall = new Transform[2], elbowBall = new Transform[2], wristBall = new Transform[2];
         readonly Transform[] upper = new Transform[2], lower = new Transform[2], hand = new Transform[2];
         bool local;
         int color, hatId, glassesId, extraId;
@@ -54,6 +56,50 @@ namespace Branchbound
         static Transform Part(PrimitiveType type, Transform parent, Vector3 p, Vector3 s, Color c, Quaternion? r = null)
         {
             return World.Shape(type, parent, p, s, c, false, r).transform;
+        }
+
+        static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
+        const int Sides = 20;
+
+        /// <summary>Spins a side profile (height, radius pairs from bottom to top) into a smooth solid.</summary>
+        static Mesh Lathe(string key, params Vector2[] profile)
+        {
+            Mesh mesh;
+            if (meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
+            var vertices = new Vector3[profile.Length * Sides];
+            var triangles = new int[(profile.Length - 1) * Sides * 6];
+            int t = 0;
+            for (int i = 0; i < profile.Length; i++)
+            for (int j = 0; j < Sides; j++)
+            {
+                float a = j * Mathf.PI * 2f / Sides;
+                vertices[i * Sides + j] = new Vector3(Mathf.Cos(a) * profile[i].y, profile[i].x, Mathf.Sin(a) * profile[i].y);
+                if (i == profile.Length - 1) continue;
+                int v0 = i * Sides + j, v2 = i * Sides + (j + 1) % Sides, v1 = v0 + Sides, v3 = v2 + Sides;
+                triangles[t++] = v0; triangles[t++] = v1; triangles[t++] = v2;
+                triangles[t++] = v2; triangles[t++] = v1; triangles[t++] = v3;
+            }
+            mesh = new Mesh { name = "Monkey_" + key, vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            meshes[key] = mesh;
+            return mesh;
+        }
+
+        static Transform Shaped(Mesh mesh, Transform parent, Color color, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = World.Mat(color);
+            return go.transform;
+        }
+
+        // A limb bone, sized like Unity's cylinder (2 tall, 1 wide) with a muscle bulge and a narrower far end.
+        static Mesh Limb(string key, float middle, float end)
+        {
+            return Lathe(key, new Vector2(-1f, 0.5f), new Vector2(-0.4f, middle * 0.5f), new Vector2(0.4f, (middle + end) * 0.25f),
+                new Vector2(1f, end * 0.5f));
         }
 
         public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex)
@@ -103,7 +149,17 @@ namespace Branchbound
                 Part(S, head, new Vector3(s * 0.19f, 0.03f, 0.02f), new Vector3(0.07f, 0.07f, 0.03f), Skin);
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.16f), Vector3.one * 0.055f, White);
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.187f), Vector3.one * 0.028f, Dark);
+                Part(S, head, new Vector3(s * 0.058f, 0.045f, 0.2f), Vector3.one * 0.009f, White);                // eye shine
+                Part(S, head, new Vector3(s * 0.065f, 0.082f, 0.15f), new Vector3(0.09f, 0.035f, 0.06f), f,     // brow
+                    Quaternion.Euler(0, 0, -s * 10));
+                Part(S, head, new Vector3(s * 0.022f, -0.045f, 0.197f), new Vector3(0.018f, 0.012f, 0.012f), Dark);  // nostril
+                Part(S, head, new Vector3(s * 0.11f, -0.04f, 0.09f), new Vector3(0.1f, 0.1f, 0.08f), f);          // cheek fur
+                Part(C, head, new Vector3(s * 0.022f, -0.092f, 0.197f), new Vector3(0.048f, 0.008f, 0.008f), Dark,  // smile
+                    Quaternion.Euler(0, 0, s * 18));
             }
+            for (int k = -1; k <= 1; k++)   // hair tuft
+                Part(S, head, new Vector3(k * 0.035f, 0.17f - Mathf.Abs(k) * 0.012f, 0.03f), new Vector3(0.035f, 0.09f, 0.035f), f,
+                    Quaternion.Euler(15, 0, -k * 28));
             hat = Group("Hat", head);
             switch (hatId)
             {
@@ -147,7 +203,23 @@ namespace Branchbound
                 Part(C, glasses, new Vector3(0, 0.04f, 0.19f), new Vector3(0.26f, 0.06f, 0.04f), World.Hex(0x36f2ff));
 
             torso = Group("Torso", transform);
-            Part(S, torso, Vector3.zero, new Vector3(0.38f, 0.44f, 0.28f), f);
+            var chest = Shaped(Lathe("torso", new Vector2(-0.26f, 0f), new Vector2(-0.235f, 0.09f), new Vector2(-0.16f, 0.13f),
+                new Vector2(-0.05f, 0.14f), new Vector2(0.06f, 0.185f), new Vector2(0.14f, 0.18f), new Vector2(0.19f, 0.12f),
+                new Vector2(0.215f, 0f)), torso, f, "Chest");
+            chest.localScale = new Vector3(1f, 1f, 0.78f);
+            // Curled tail, starting inside the lower back.
+            Vector3 previous = new Vector3(0, -0.18f, -0.07f);
+            for (int i = 1; i <= 12; i++)
+            {
+                float a = i * 0.38f, radius = 0.17f - i * 0.006f;
+                Vector3 next = new Vector3(0, -0.2f - Mathf.Sin(a) * radius * 0.6f + i * 0.012f,
+                    -0.07f - (1f - Mathf.Cos(a)) * radius);
+                float width = 0.065f - i * 0.0035f;
+                Segment(Shaped(Limb("tail", 1f, 0.9f), torso, f, "Tail"), previous, next, width, true);
+                Part(S, torso, next, Vector3.one * width * 0.92f, f);
+                previous = next;
+            }
+            neck = Shaped(Limb("neck", 0.95f, 0.9f), transform, f, "Neck");
             Part(S, torso, new Vector3(0, -0.02f, 0.08f), new Vector3(0.25f, 0.3f, 0.14f), Skin);
             extra = Group("Extra", torso);
             if (extraId == 1)
@@ -167,28 +239,55 @@ namespace Branchbound
 
             for (int i = 0; i < 2; i++)
             {
-                upper[i] = Part(Y, transform, Vector3.zero, Vector3.one * 0.1f, f);
-                lower[i] = Part(Y, transform, Vector3.zero, Vector3.one * 0.09f, f);
+                upper[i] = Shaped(Limb("upper", 1.08f, 0.72f), transform, f, "UpperArm");
+                lower[i] = Shaped(Limb("lower", 1.15f, 0.62f), transform, f, "Forearm");
+                shoulderBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.13f, f);
+                elbowBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.09f, f);
+                wristBall[i] = Part(S, transform, Vector3.zero, Vector3.one * 0.075f, f);
                 hand[i] = Group("Hand", transform);
                 float side = i == 0 ? -1 : 1;
-                Part(S, hand[i], Vector3.zero, new Vector3(0.13f, 0.09f, 0.15f), Skin);
-                Part(S, hand[i], new Vector3(-side * 0.065f, 0, 0.02f), new Vector3(0.05f, 0.05f, 0.09f), Skin);
+                Part(S, hand[i], new Vector3(0, 0, -0.01f), new Vector3(0.12f, 0.065f, 0.13f), f);             // back of hand
+                Part(S, hand[i], new Vector3(0, -0.018f, -0.005f), new Vector3(0.1f, 0.045f, 0.11f), Skin);    // palm
                 for (int k = -1; k <= 1; k++)
-                    Part(S, hand[i], new Vector3(k * 0.035f, 0, 0.08f), new Vector3(0.035f, 0.04f, 0.07f), f);
+                {
+                    Vector3 root = new Vector3(k * 0.036f, 0, 0.035f), knuckle = root + new Vector3(k * 0.008f, 0.004f, 0.045f),
+                        tip = knuckle + new Vector3(k * 0.004f, -0.022f, 0.03f);
+                    Finger(hand[i], f, root, knuckle, 0.036f);
+                    Finger(hand[i], Skin, knuckle, tip, 0.031f);
+                }
+                Vector3 thumbRoot = new Vector3(-side * 0.04f, -0.01f, -0.02f), thumbMid = new Vector3(-side * 0.08f, -0.015f, 0.01f);
+                Finger(hand[i], f, thumbRoot, thumbMid, 0.042f);
+                Finger(hand[i], Skin, thumbMid, new Vector3(-side * 0.082f, -0.028f, 0.045f), 0.036f);
             }
 
-            if (hidden) SetHidden(true);
+            // Skip shadows for tiny details; with a full room they are not worth the frame time.
+            foreach (var r in GetComponentsInChildren<MeshRenderer>())
+                if (r.GetComponent<TextMesh>() == null && r.bounds.size.magnitude < 0.08f) r.shadowCastingMode = ShadowCastingMode.Off;
 
             // Your own head would block the camera, but should still appear in your shadow.
             if (local)
+            {
                 foreach (var r in head.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                neck.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            }
+            if (hidden) SetHidden(true);
+
         }
 
-        static void Segment(Transform t, Vector3 a, Vector3 b, float width)
+        /// <summary>A finger bone with rounded ends, so bones always meet.</summary>
+        static void Finger(Transform hand, Color color, Vector3 a, Vector3 b, float width)
+        {
+            Segment(Shaped(Limb("finger", 1f, 0.85f), hand, color, "Finger"), a, b, width, true);
+            Part(PrimitiveType.Sphere, hand, a, Vector3.one * width, color);
+            Part(PrimitiveType.Sphere, hand, b, Vector3.one * width * 0.85f, color);
+        }
+
+        static void Segment(Transform t, Vector3 a, Vector3 b, float width, bool inParent = false)
         {
             Vector3 d = b - a;
-            t.position = (a + b) * 0.5f;
-            if (d.sqrMagnitude > 1e-6f) t.rotation = Quaternion.FromToRotation(Vector3.up, d.normalized);
+            Quaternion turn = d.sqrMagnitude > 1e-6f ? Quaternion.FromToRotation(Vector3.up, d.normalized) : Quaternion.identity;
+            if (inParent) { t.localPosition = (a + b) * 0.5f; t.localRotation = turn; }
+            else { t.position = (a + b) * 0.5f; t.rotation = turn; }
             t.localScale = new Vector3(width, Mathf.Max(0.01f, d.magnitude * 0.5f), width);
         }
 
@@ -197,22 +296,33 @@ namespace Branchbound
             head.SetPositionAndRotation(headPos, headRot);
             head.localScale = torso.localScale = hand[0].localScale = hand[1].localScale = Vector3.one * Size;
             Quaternion yaw = Quaternion.Euler(0, headRot.eulerAngles.y, 0);
-            torso.SetPositionAndRotation(headPos + Vector3.down * 0.35f - yaw * Vector3.forward * 0.05f, yaw);
+            torso.SetPositionAndRotation(headPos + (Vector3.down * 0.35f - yaw * Vector3.forward * 0.05f) * Size, yaw);
+            // The neck always reaches from the chest into the head, however the head is tilted.
+            Segment(neck, torso.TransformPoint(new Vector3(0, 0.14f, 0)), headPos + headRot * new Vector3(0, -0.07f, -0.02f) * Size,
+                0.14f * Size);
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1 : 1;
-                Vector3 target = i == 0 ? leftPos : rightPos;
-                hand[i].SetPositionAndRotation(target, i == 0 ? leftRot : rightRot);
-                Vector3 shoulder = torso.position + yaw * new Vector3(side * 0.19f, 0.1f, 0);
+                Quaternion handRot = i == 0 ? leftRot : rightRot;
+                hand[i].SetPositionAndRotation(i == 0 ? leftPos : rightPos, handRot);
+                Vector3 shoulder = torso.TransformPoint(new Vector3(side * 0.165f, 0.09f, 0));
+                Vector3 wrist = hand[i].position - handRot * Vector3.forward * 0.055f * Size;
                 // Two-bone IK with a bend towards the outside and down.
-                Vector3 to = target - shoulder;
-                float bone = Mathf.Max(0.38f, to.magnitude * 0.5f);   // stretches for long arms
-                float half = Mathf.Min(to.magnitude * 0.5f, bone);
+                Vector3 to = wrist - shoulder;
+                float bone = Mathf.Max(0.36f * Size, to.magnitude * 0.5f);   // stretches for long arms
+                float half = to.magnitude * 0.5f;
                 float bend = Mathf.Sqrt(Mathf.Max(0, bone * bone - half * half));
                 Vector3 pole = Vector3.ProjectOnPlane(yaw * new Vector3(side, -0.6f, -0.4f), to).normalized;
                 Vector3 elbow = shoulder + to * 0.5f + pole * bend;
-                Segment(upper[i], shoulder, elbow, 0.1f * Size);
-                Segment(lower[i], elbow, target, 0.085f * Size);
+                Segment(upper[i], shoulder, elbow, 0.125f * Size);
+                Segment(lower[i], elbow, wrist, 0.095f * Size);
+                shoulderBall[i].position = shoulder;
+                elbowBall[i].position = elbow;
+                wristBall[i].position = wrist;
+                shoulderBall[i].localScale = Vector3.one * 0.13f * Size;
+                elbowBall[i].localScale = Vector3.one * 0.092f * Size;
+                wristBall[i].localScale = Vector3.one * 0.065f * Size;
+            }
             }
         }
     }

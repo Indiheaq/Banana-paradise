@@ -112,6 +112,11 @@ namespace Branchbound.EditorTools
             monkey.SetPose(new Vector3(0, 1.2f, 0), Quaternion.identity, new Vector3(-0.4f, 0.7f, 0.3f), Quaternion.identity,
                 new Vector3(0.4f, 0.7f, 0.3f), Quaternion.identity);
             SaveMaterials(monkey.gameObject);
+            Directory.CreateDirectory(Root + "/Meshes");
+            int meshNumber = 0;
+            foreach (var filter in monkey.GetComponentsInChildren<MeshFilter>())     // generated shapes must be assets too
+                if (filter.sharedMesh != null && !AssetDatabase.Contains(filter.sharedMesh))
+                    AssetDatabase.CreateAsset(filter.sharedMesh, Root + "/Meshes/Monkey" + meshNumber++ + ".asset");
             PrefabUtility.SaveAsPrefabAsset(monkey.gameObject, Root + "/Prefabs/Monkey.prefab");
             Object.DestroyImmediate(monkey.gameObject);
             AssetDatabase.SaveAssets();
