@@ -7,8 +7,9 @@ namespace Branchbound
 {
     public static class Cosmetics
     {
-        public static readonly string[] FurNames = { "Cocoa", "Honey", "Ink", "Cloud", "Berry", "Sky", "Moss", "Tangerine", "Grape", "Rose" };
-        static readonly int[] fur = { 0x7a4a2a, 0xd9a441, 0x2b2b33, 0xe9e6df, 0xb83250, 0x3d9be9, 0x5b8c3a, 0xf0762b, 0x7b4bc4, 0xf28ab2 };
+        public static readonly string[] FurNames = { "Cocoa", "Honey", "Ink", "Cloud", "Berry", "Sky", "Moss", "Tangerine", "Grape", "Rose", "Solid Gold" };
+        public const int GoldFur = 10;
+        static readonly int[] fur = { 0x7a4a2a, 0xd9a441, 0x2b2b33, 0xe9e6df, 0xb83250, 0x3d9be9, 0x5b8c3a, 0xf0762b, 0x7b4bc4, 0xf28ab2, 0xf2b311 };
         public static Color Fur(int i) { return World.Hex(fur[Mathf.Abs(i) % fur.Length]); }
 
         public static readonly string[] Categories = { "Hat", "Glasses", "Extra" };
@@ -138,16 +139,19 @@ namespace Branchbound
                     DestroyImmediate(child.gameObject);
             }
             Color f = tint ?? Cosmetics.Fur(color);
+            // Solid Gold covers the skin as well as the fur. Game marks such as "it" still show through.
+            bool golden = tint == null && color == Cosmetics.GoldFur;
+            Color skin = golden ? World.Hex(0xffd95a) : Skin;
             const PrimitiveType S = PrimitiveType.Sphere, C = PrimitiveType.Cube, Y = PrimitiveType.Cylinder;
 
             head = Group("Head", transform);
             Part(S, head, Vector3.zero, new Vector3(0.34f, 0.32f, 0.3f), f);
-            Part(S, head, new Vector3(0, -0.02f, 0.1f), new Vector3(0.26f, 0.22f, 0.12f), Skin);
-            Part(S, head, new Vector3(0, -0.07f, 0.15f), new Vector3(0.18f, 0.12f, 0.1f), Skin);
+            Part(S, head, new Vector3(0, -0.02f, 0.1f), new Vector3(0.26f, 0.22f, 0.12f), skin);
+            Part(S, head, new Vector3(0, -0.07f, 0.15f), new Vector3(0.18f, 0.12f, 0.1f), skin);
             for (int s = -1; s <= 1; s += 2)
             {
                 Part(S, head, new Vector3(s * 0.18f, 0.03f, 0), new Vector3(0.13f, 0.13f, 0.05f), f);
-                Part(S, head, new Vector3(s * 0.19f, 0.03f, 0.02f), new Vector3(0.07f, 0.07f, 0.03f), Skin);
+                Part(S, head, new Vector3(s * 0.19f, 0.03f, 0.02f), new Vector3(0.07f, 0.07f, 0.03f), skin);
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.16f), Vector3.one * 0.055f, White);
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.187f), Vector3.one * 0.028f, Dark);
                 Part(S, head, new Vector3(s * 0.058f, 0.045f, 0.2f), Vector3.one * 0.009f, White);                // eye shine
@@ -258,7 +262,7 @@ namespace Branchbound
                 previous = next;
             }
             neck = Shaped(Limb("neck", 0.95f, 0.9f), transform, f, "Neck");
-            Part(S, torso, new Vector3(0, -0.02f, 0.08f), new Vector3(0.25f, 0.3f, 0.14f), Skin);
+            Part(S, torso, new Vector3(0, -0.02f, 0.08f), new Vector3(0.25f, 0.3f, 0.14f), skin);
             extra = Group("Extra", torso);
             if (extraId == 1)
             {
@@ -316,18 +320,26 @@ namespace Branchbound
                 hand[i] = Group("Hand", transform);
                 float side = i == 0 ? -1 : 1;
                 Part(S, hand[i], new Vector3(0, 0, -0.01f), new Vector3(0.12f, 0.065f, 0.13f), f);             // back of hand
-                Part(S, hand[i], new Vector3(0, -0.018f, -0.005f), new Vector3(0.1f, 0.045f, 0.11f), Skin);    // palm
+                Part(S, hand[i], new Vector3(0, -0.018f, -0.005f), new Vector3(0.1f, 0.045f, 0.11f), skin);    // palm
                 for (int k = -1; k <= 1; k++)
                 {
                     Vector3 root = new Vector3(k * 0.036f, 0, 0.035f), knuckle = root + new Vector3(k * 0.008f, 0.004f, 0.045f),
                         tip = knuckle + new Vector3(k * 0.004f, -0.022f, 0.03f);
                     Finger(hand[i], f, root, knuckle, 0.036f);
-                    Finger(hand[i], Skin, knuckle, tip, 0.031f);
+                    Finger(hand[i], skin, knuckle, tip, 0.031f);
                 }
                 Vector3 thumbRoot = new Vector3(-side * 0.04f, -0.01f, -0.02f), thumbMid = new Vector3(-side * 0.08f, -0.015f, 0.01f);
                 Finger(hand[i], f, thumbRoot, thumbMid, 0.042f);
-                Finger(hand[i], Skin, thumbMid, new Vector3(-side * 0.082f, -0.028f, 0.045f), 0.036f);
+                Finger(hand[i], skin, thumbMid, new Vector3(-side * 0.082f, -0.028f, 0.045f), 0.036f);
             }
+
+            if (golden)   // make the gold shine
+                foreach (var r in GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (r.GetComponent<TextMesh>() != null) continue;
+                    var c = r.sharedMaterial.color;
+                    if (c == f || c == skin) r.sharedMaterial = World.Mat(c, 0.25f);
+                }
 
             // Skip shadows for tiny details; with a full room they are not worth the frame time.
             foreach (var r in GetComponentsInChildren<MeshRenderer>())
