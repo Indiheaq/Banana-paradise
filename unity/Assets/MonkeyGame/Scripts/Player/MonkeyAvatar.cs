@@ -151,15 +151,14 @@ namespace Branchbound
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.16f), Vector3.one * 0.055f, White);
                 Part(S, head, new Vector3(s * 0.065f, 0.035f, 0.187f), Vector3.one * 0.028f, Dark);
                 Part(S, head, new Vector3(s * 0.058f, 0.045f, 0.2f), Vector3.one * 0.009f, White);                // eye shine
-                Part(S, head, new Vector3(s * 0.065f, 0.056f, 0.162f), new Vector3(0.062f, 0.026f, 0.044f), f);       // eyelid
-                Part(S, head, new Vector3(s * 0.065f, 0.082f, 0.15f), new Vector3(0.09f, 0.035f, 0.06f), f,     // brow
+                Part(S, head, new Vector3(s * 0.068f, 0.092f, 0.14f), new Vector3(0.085f, 0.024f, 0.05f), f,     // brow
                     Quaternion.Euler(0, 0, -s * 10));
                 Part(S, head, new Vector3(s * 0.022f, -0.045f, 0.197f), new Vector3(0.018f, 0.012f, 0.012f), Dark);  // nostril
                 Part(S, head, new Vector3(s * 0.11f, -0.04f, 0.09f), new Vector3(0.1f, 0.1f, 0.08f), f);          // cheek fur
                 Part(C, head, new Vector3(s * 0.022f, -0.092f, 0.197f), new Vector3(0.048f, 0.008f, 0.008f), Dark,  // smile
                     Quaternion.Euler(0, 0, s * 18));
             }
-            if (hatId == 0 || hatId == 9)
+            if (hatId == 0)
             for (int k = -1; k <= 1; k++)   // hair tuft
                 Part(S, head, new Vector3(k * 0.035f, 0.17f - Mathf.Abs(k) * 0.012f, 0.03f), new Vector3(0.035f, 0.09f, 0.035f), f,
                     Quaternion.Euler(15, 0, -k * 28));
@@ -215,9 +214,9 @@ namespace Branchbound
                     for (int i = 0; i < 12; i++)
                     {
                         float from = i * 15f * Mathf.Deg2Rad, to = (i + 1) * 15f * Mathf.Deg2Rad;
-                        Segment(Shaped(Limb("band", 1f, 1f), hat, gold, "Band"), new Vector3(Mathf.Cos(from) * 0.2f, 0.03f + Mathf.Sin(from) * 0.19f, 0),
-                            new Vector3(Mathf.Cos(to) * 0.2f, 0.03f + Mathf.Sin(to) * 0.19f, 0), 0.028f, true);
-                        Part(S, hat, new Vector3(Mathf.Cos(to) * 0.2f, 0.03f + Mathf.Sin(to) * 0.19f, 0), Vector3.one * 0.028f, gold);
+                        Segment(Shaped(Limb("band", 1f, 1f), hat, gold, "Band"), new Vector3(Mathf.Cos(from) * 0.2f, 0.03f + Mathf.Sin(from) * 0.145f, 0),
+                            new Vector3(Mathf.Cos(to) * 0.2f, 0.03f + Mathf.Sin(to) * 0.145f, 0), 0.028f, true);
+                        Part(S, hat, new Vector3(Mathf.Cos(to) * 0.2f, 0.03f + Mathf.Sin(to) * 0.145f, 0), Vector3.one * 0.028f, gold);
                     }
                     for (int s = -1; s <= 1; s += 2)
                     {
