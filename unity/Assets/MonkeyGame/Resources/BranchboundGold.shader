@@ -4,6 +4,8 @@ Shader "Branchbound/Gold"
     Properties
     {
         _Color ("Color", Color) = (1,0.71,0,1)
+        _Shade ("Shade tint", Color) = (0.45,0.32,0.15,1)
+        _Sky ("Sky", Color) = (1,0.95,0.65,1)
     }
     SubShader
     {
@@ -13,7 +15,7 @@ Shader "Branchbound/Gold"
         #pragma multi_compile_instancing
         #pragma target 3.0
 
-        fixed4 _Color;
+        fixed4 _Color, _Shade, _Sky;
 
         struct Input { float3 worldNormal; float3 viewDir; };
 
@@ -30,8 +32,8 @@ Shader "Branchbound/Gold"
             float3 r = reflect(-v, n);
 
             // Dark amber below, pale gold sky above and a bright band at the horizon.
-            float3 gold = lerp(_Color.rgb * float3(0.45, 0.32, 0.15), _Color.rgb, saturate(r.y * 0.9 + 0.65));
-            gold = lerp(gold, float3(1.0, 0.95, 0.65), smoothstep(0.15, 0.9, r.y) * 0.65);
+            float3 gold = lerp(_Color.rgb * _Shade.rgb, _Color.rgb, saturate(r.y * 0.9 + 0.65));
+            gold = lerp(gold, _Sky.rgb, smoothstep(0.15, 0.9, r.y) * 0.65);
             gold += float3(0.35, 0.28, 0.1) * pow(saturate(1.0 - abs(r.y - 0.08)), 14);
 
             // Two sharp glints and a light edge.

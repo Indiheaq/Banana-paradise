@@ -6,7 +6,7 @@ namespace Branchbound
     /// <summary>The in-world menu board: multiplayer, modes, maps, shop, settings and more.</summary>
     public class MenuBoard
     {
-        public enum Page { Main, Online, Join, Create, Lobbies, Play, Shop, Colors, Players, Settings, Name, Server, Help, Owner, OwnerCode, OwnerMods, GiveTags, Console, Meeting, ModTools }
+        public enum Page { Main, Online, Join, Create, Lobbies, Play, Shop, Colors, Players, Settings, Name, Server, Help, Owner, OwnerCode, OwnerStyle, OwnerMods, GiveTags, Console, Meeting, ModTools }
 
         static readonly Color Blue = World.Hex(0x2f6fd6), Green = World.Hex(0x1f9d63), Red = World.Hex(0xc8434a),
             Purple = World.Hex(0x7647c4), Gray = World.Hex(0x50566b), Gold = World.Hex(0xc08a12);
@@ -193,8 +193,38 @@ namespace Branchbound
                     Go(1, 3, "Give Tags", Gold, Page.GiveTags);
                     Go(2, 3, "Commands", Red, Page.Console);
                     Go(1, 5, "Meeting", Gold, Page.Meeting);
+                    Go(2, 5, "Owner Style", Gold, Page.OwnerStyle);
                     Text(-0.4f, "Fly: trigger / hold screen / Space");
                     Back(Page.Main);
+                    break;
+
+                case Page.OwnerStyle:
+                    if (!game.IsOwner) { Title("OWNER ONLY"); Back(Page.Main); break; }
+                    Title("OWNER COSMETICS");
+                    string[] crowns = { "Owner Crown", "Banana Hat", "Diamond Hat" };
+                    for (int i = 0; i < crowns.Length; i++)
+                    {
+                        int id = OwnerGear.FirstHat + i;
+                        Button(i, 0, crowns[i], save.hat == id ? Green : Gray,
+                            () => { save.hat = save.hat == id ? 0 : id; game.ProfileChanged(); });
+                    }
+                    string[] extras = { "Angel Wings", "Owner Badge", "Yellow Aura", "God Aura" };
+                    int[] bits = { OwnerGear.Wings, OwnerGear.Badge, OwnerGear.YellowGlow, OwnerGear.GodAura };
+                    for (int i = 0; i < extras.Length; i++)
+                    {
+                        int bit = bits[i];
+                        Button(i % 3, 1 + i / 3, extras[i], (save.gear & bit) != 0 ? Green : Gray,
+                            () => { save.gear ^= bit; game.ProfileChanged(); });
+                    }
+                    Button(1, 2, "Owner Tag", save.ownerTag ? Green : Gray, () => { save.ownerTag = !save.ownerTag; game.ProfileChanged(); });
+                    Button(2, 2, "Take All Off", Red, () =>
+                    {
+                        if (save.hat >= OwnerGear.FirstHat) save.hat = 0;
+                        save.gear = 0;
+                        save.ownerTag = false;
+                        game.ProfileChanged();
+                    });
+                    Back(Page.Owner);
                     break;
 
                 case Page.OwnerMods:
@@ -344,7 +374,8 @@ namespace Branchbound
                     Title("SHOP - " + save.coins + " coins");
                     Button(1, 0, Cosmetics.Categories[shopCategory] + " >", Purple, () => shopCategory = (shopCategory + 1) % 3);
                     var names = Cosmetics.Names[shopCategory];
-                    for (int i = 0; i < names.Length; i++)
+                    int count = shopCategory == 0 ? OwnerGear.FirstHat : names.Length;   // owner hats are not sold
+                    for (int i = 0; i < count; i++)
                     {
                         int item = i, category = shopCategory, price = Cosmetics.Prices[shopCategory][i];
                         string key = category + ":" + item;

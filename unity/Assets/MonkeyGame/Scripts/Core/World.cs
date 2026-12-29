@@ -51,6 +51,20 @@ namespace Branchbound
             return m;
         }
 
+        /// <summary>A polished material with its own shadow and sky colours.</summary>
+        public static Material Shine(Color color, Color shade, Color sky)
+        {
+            string key = "shine" + ColorUtility.ToHtmlStringRGB(color);
+            Material m;
+            if (materials.TryGetValue(key, out m) && m != null) return m;
+            m = new Material(Gold(color));
+            m.name = "BB_" + key;
+            m.SetColor("_Shade", shade);
+            m.SetColor("_Sky", sky);
+            materials[key] = m;
+            return m;
+        }
+
         public static GameObject Shape(PrimitiveType type, Transform parent, Vector3 position, Vector3 scale,
             Color color, bool solid = true, Quaternion? rotation = null, float glow = 0f)
         {

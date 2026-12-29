@@ -39,6 +39,7 @@ function frame(type, payload = Buffer.alloc(0)) {
 }
 const json = (type, obj) => frame(type, Buffer.from(JSON.stringify(obj), 'utf8'));
 
+const OWNER_HAT = 10;   // hats from here up are owner only
 const clampInt = (v, lo, hi, dflt) =>
   Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.trunc(v))) : dflt;
 
@@ -49,7 +50,8 @@ function cleanProfile(p, owner) {
     name,
     flags: owner ? clampInt(p.flags, 0, 63, 0) : 0,
     color: clampInt(p.color, 0, 63, 0),
-    hat: clampInt(p.hat, 0, 63, 0),
+    hat: !owner && p.hat >= OWNER_HAT ? 0 : clampInt(p.hat, 0, 63, 0),   // owner hats
+    gear: owner ? clampInt(p.gear, 0, 15, 0) : 0,                       // wings, badge, auras
     glasses: clampInt(p.glasses, 0, 63, 0),
     accessory: clampInt(p.accessory, 0, 63, 0),
   };
@@ -535,7 +537,7 @@ function ownerCode(file) {
   return fs.readFileSync(file, 'utf8').trim();
 }
 
-module.exports = { startServer, ownerCode, MSG, MODE, PHASE, VERSION, FLAG, frame };
+module.exports = { cleanProfile, startServer, ownerCode, MSG, MODE, PHASE, VERSION, FLAG, frame };
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 7777;

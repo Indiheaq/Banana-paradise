@@ -133,15 +133,23 @@ namespace Branchbound
         {
             SaveData.Save();
             var s = SaveData.Current;
-            Rig.Avatar.SetLook(s.color, s.hat, s.glasses, s.accessory);
+            ApplyLook();
             if (net != null) net.SendJson(Msg.Profile, Profile());
+        }
+
+        void ApplyLook()
+        {
+            var s = SaveData.Current;
+            // Owner cosmetics only show while the server has confirmed you are the owner.
+            int hat = !IsOwner && s.hat >= OwnerGear.FirstHat ? 0 : s.hat;
+            Rig.Avatar.SetLook(s.color, hat, s.glasses, s.accessory, IsOwner ? s.gear : 0);
         }
 
         ProfileDto Profile()
         {
             var s = SaveData.Current;
             int flags = (s.ownerTag ? 1 : 0) | (s.creatorTag ? 2 : 0) | (Invisible ? 4 : 0) | (Ghost ? 8 : 0) | (s.testerTag ? 16 : 0);
-            return new ProfileDto { flags = flags, device = s.deviceId, ownerKey = s.ownerKey, name = s.name, color = s.color, hat = s.hat, glasses = s.glasses, accessory = s.accessory };
+            return new ProfileDto { flags = flags, device = s.deviceId, ownerKey = s.ownerKey, name = s.name, color = s.color, hat = s.hat, glasses = s.glasses, accessory = s.accessory, gear = s.gear };
         }
 
         void WhenOnline(Action action)
@@ -281,7 +289,7 @@ namespace Branchbound
         void SetOwner(bool owner)
         {
             IsOwner = owner;
-            if (!owner) { Invisible = Ghost = false; Rig.ClearPowers(); Owner.Clear(); }
+            if (!owner) { Invisible = Ghost = false; Rig.ClearPowers(); Owner.Clear(); ApplyLook(); }
             else
             {
                 if (SaveData.Current.name.StartsWith("Monkey")) SaveData.Current.name = "Defied_Banana";

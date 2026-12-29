@@ -15,13 +15,13 @@ namespace Branchbound
         public static readonly string[] Categories = { "Hat", "Glasses", "Extra" };
         public static readonly string[][] Names =
         {
-            new[] { "None", "Cap", "Top Hat", "Crown", "Party", "Leaf", "Horns", "Video Star Cap", "Music Note Cap", "Gold Headphones" },
+            new[] { "None", "Cap", "Top Hat", "Crown", "Party", "Leaf", "Horns", "Video Star Cap", "Music Note Cap", "Gold Headphones", "Owner Crown", "Golden Banana Hat", "Diamond Top Hat" },
             new[] { "None", "Round", "Shades", "Visor" },
             new[] { "None", "Bow Tie", "Scarf", "Backpack", "Banana Charm", "Banana Badge", "Creator Banana", "Golden Banana" },
         };
         public static readonly int[][] Prices =
         {
-            new[] { 0, 60, 150, 400, 100, 80, 220, 120, 120, 500 },
+            new[] { 0, 60, 150, 400, 100, 80, 220, 120, 120, 500, 0, 0, 0 },
             new[] { 0, 70, 120, 250 },
             new[] { 0, 60, 90, 180, 300, 0, 150, 1000 },
         };
@@ -34,7 +34,7 @@ namespace Branchbound
         readonly Transform[] shoulderBall = new Transform[2], elbowBall = new Transform[2], wristBall = new Transform[2];
         readonly Transform[] upper = new Transform[2], lower = new Transform[2], hand = new Transform[2];
         bool local;
-        int color, hatId, glassesId, extraId;
+        int color, hatId, glassesId, extraId, gearId;
         Color? tint;
 
         static readonly Color Skin = World.Hex(0xf2c59a), Dark = World.Hex(0x1d1a22), White = Color.white;
@@ -104,10 +104,10 @@ namespace Branchbound
                 new Vector2(0.7f, end * 0.52f), new Vector2(1f, end * 0.5f));
         }
 
-        public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex)
+        public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex, int ownerGear = 0)
         {
-            if (furColor == color && hatIndex == hatId && glassesIndex == glassesId && extraIndex == extraId) return;
-            color = furColor; hatId = hatIndex; glassesId = glassesIndex; extraId = extraIndex;
+            if (furColor == color && hatIndex == hatId && glassesIndex == glassesId && extraIndex == extraId && ownerGear == gearId) return;
+            color = furColor; hatId = hatIndex; glassesId = glassesIndex; extraId = extraIndex; gearId = ownerGear;
             Build();
         }
 
@@ -232,6 +232,7 @@ namespace Branchbound
                     Part(S, hat, new Vector3(0.11f, -0.1f, 0.18f), Vector3.one * 0.038f, Dark);
                     break;
             }
+            if (hatId >= OwnerGear.FirstHat) OwnerGear.Hat(hat, hatId);
             glasses = Group("Glasses", head);
             if (glassesId == 1 || glassesId == 2)
             {
@@ -347,6 +348,8 @@ namespace Branchbound
                 Sparkle(torso, new Vector3(0.21f, -0.04f, 0.12f), 0.045f);
                 Sparkle(torso, new Vector3(0.09f, -0.2f, 0.13f), 0.035f);
             }
+
+            OwnerGear.Wear(gearId, head, torso);
 
             // Skip shadows for tiny details; with a full room they are not worth the frame time.
             foreach (var r in GetComponentsInChildren<MeshRenderer>())

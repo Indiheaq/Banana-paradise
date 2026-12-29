@@ -283,3 +283,13 @@ test('nobody else can use the owner name', async t => {
   a.send(MSG.CREATE, {});
   assert.strictEqual((await a.wait(MSG.JOINED)).players[0].name, 'Monkey');
 });
+
+test('only the owner can wear owner cosmetics', () => {
+  const { cleanProfile } = require('./server');
+  const asked = { name: 'Pal', hat: 10, gear: 15, accessory: 2 };
+  const pal = cleanProfile(asked, false);
+  assert.deepStrictEqual([pal.hat, pal.gear, pal.accessory], [0, 0, 2]);
+  const boss = cleanProfile(asked, true);
+  assert.deepStrictEqual([boss.hat, boss.gear], [10, 15]);
+  assert.strictEqual(cleanProfile({ hat: 9 }, false).hat, 9);   // shop hats still work
+});
