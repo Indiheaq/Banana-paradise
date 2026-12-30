@@ -359,10 +359,10 @@ namespace Branchbound
 
                 case Page.Play:
                     Title("MAPS & MODES");
-                    int[] shown = { 0, 2, 6, 4, 1, 3 };   // forest, mountain, beach, zero gravity, city, lava
-                    for (int i = 0; i < shown.Length; i++)
+                    int[] mapOrder = { 0, 2, 6, 4, 1, 3 };   // forest, mountain, beach, zero gravity, city, lava
+                    for (int i = 0; i < mapOrder.Length; i++)
                     {
-                        int m = shown[i];
+                        int m = mapOrder[i];
                         Button(i < 4 ? 0 : 1, i < 4 ? i : i - 2, Maps.Names[m], game.MapIndex == m ? Green : Blue, () => game.ChooseMap(m));
                     }
                     for (int i = 0; i < 5; i++)

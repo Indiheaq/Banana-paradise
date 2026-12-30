@@ -7,6 +7,7 @@ using UnityEditor.XR.OpenXR.Features;
 using UnityEditor.XR.Management;
 using UnityEditor.XR.Management.Metadata;
 using UnityEngine;
+using UnityEngine.XR.Management;
 using UnityEngine.XR.OpenXR;
 
 namespace Branchbound.EditorTools
@@ -50,22 +51,7 @@ namespace Branchbound.EditorTools
         static void Build(bool vr, string path)
         {
             if (!File.Exists(Boot)) SetUp();
-            var all = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
-            if (all == null || all.Manager == null)
-            {
-                EditorUtility.DisplayDialog("Branchbound", "Open Project Settings > XR Plug-in Management (Android tab) once, then build again.", "OK");
-                SettingsService.OpenProjectSettings("Project/XR Plug-in Management");
-                return;
-            }
-            if (vr) XRPackageMetadataStore.AssignLoader(all.Manager, OpenXR, BuildTargetGroup.Android);
-            else XRPackageMetadataStore.RemoveLoader(all.Manager, OpenXR, BuildTargetGroup.Android);
-            all.InitManagerOnStart = vr;
-            if (vr) EnableQuestFeatures();
-            EditorUtility.SetDirty(all);
-            EditorUtility.SetDirty(all.Manager);
-            AssetDatabase.SaveAssets();
-
-            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)(vr ? 32 : 26);
+            ConfigureAndroid(vr);
             Directory.CreateDirectory("Builds");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -73,6 +59,45 @@ namespace Branchbound.EditorTools
             });
             if (report.summary.result == BuildResult.Succeeded) Debug.Log("Built " + path);
             else Debug.LogError("Build failed; see the Console above.");
+        }
+
+        /// <summary>
+        /// For Unity Build Automation (cloud builds with no computer): put
+        /// Branchbound.EditorTools.ProjectSetup.CloudPreExport in "Pre-export method name".
+        /// </summary>
+        public static void CloudPreExport()
+        {
+            SetUp();
+            ConfigureAndroid(true);
+            EditorUserBuildSettings.buildAppBundle = false;   // an .apk can be installed directly
+            AssetDatabase.SaveAssets();
+        }
+
+        static void ConfigureAndroid(bool vr)
+        {
+            const BuildTargetGroup group = BuildTargetGroup.Android;
+            // Create the XR settings if nobody has opened Project Settings yet.
+            XRGeneralSettingsPerBuildTarget settings;
+            if (!EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out settings) || settings == null)
+            {
+                Directory.CreateDirectory("Assets/XR");
+                settings = ScriptableObject.CreateInstance<XRGeneralSettingsPerBuildTarget>();
+                AssetDatabase.CreateAsset(settings, "Assets/XR/XRGeneralSettingsPerBuildTarget.asset");
+                EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, settings, true);
+            }
+            if (!settings.HasSettingsForBuildTarget(group)) settings.CreateDefaultSettingsForBuildTarget(group);
+            if (!settings.HasManagerSettingsForBuildTarget(group)) settings.CreateDefaultManagerSettingsForBuildTarget(group);
+
+            var all = settings.SettingsForBuildTarget(group);
+            if (vr) XRPackageMetadataStore.AssignLoader(all.Manager, OpenXR, group);
+            else XRPackageMetadataStore.RemoveLoader(all.Manager, OpenXR, group);
+            all.InitManagerOnStart = vr;
+            if (vr) EnableQuestFeatures();
+            EditorUtility.SetDirty(settings);
+            EditorUtility.SetDirty(all);
+            EditorUtility.SetDirty(all.Manager);
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)(vr ? 32 : 26);
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Turns on Quest support and the Touch controllers, so nobody has to tick them by hand.</summary>
