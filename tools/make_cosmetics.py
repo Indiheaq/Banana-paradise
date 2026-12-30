@@ -629,6 +629,59 @@ for s in (-1, 1):
         f.rod((0, -.005, 0), (s * (.15 - k * .018), .09 - k * .032, -.004), .034, 'ff8a1f', ends=False)
     f.end()
 
+# A capybara plush in a Santa hat and a spotty red bow, copied from a real one.
+f = pet(4, 500, 'Capybara Plush')
+FUR, SNOUT, PAW, RED_, DARK = 'a8622c', '87491f', '7a3f1b', 'd4202c', '2a1208'
+f.group('capy', (-.43, .2, .02))                  # hops and breathes
+f.S((0, .07, 0), (.155, .15, .135), FUR)
+f.S((0, .06, .03), (.105, .11, .085), 'b9763d')
+for s in (-1, 1):
+    f.S((s * .07, .082, .04), (.045, .058, .045), PAW, rot=(0, 0, s * 25))
+    f.S((s * .045, .006, .045), (.052, .032, .062), PAW)
+# the spotty bow
+for s in (-1, 1):
+    f.S((s * .04, .11, .075), (.075, .048, .022), RED_, rot=(0, 0, s * 16))
+    for x, y in ((.028, .112), (.056, .126), (.058, .104)):
+        f.S((s * x, y, .087), (.009, .009, .005), 'ffffff')
+f.S((0, .11, .082), (.024, .026, .022), 'b0141f')
+f.group('capyhead', (0, .135, .01))               # tilts from side to side
+f.S((0, .055, 0), (.155, .132, .132), FUR)
+f.S((0, .036, .05), (.112, .094, .098), SNOUT)
+for s in (-1, 1):
+    f.S((s * .022, .061, .094), (.013, .009, .008), DARK)
+    f.S((s * .058, .038, .055), (.032, .022, .014), 'ff7d8c')            # rosy cheeks
+    f.rod((0, .018, .098), (s * .016, .011, .095), .005, DARK, ends=False)
+f.rod((0, .05, .1), (0, .018, .099), .005, DARK, ends=False)
+f.group('shut', (0, 0, 0))                        # happy closed eyes, like the real plush
+for s in (-1, 1):
+    f.rod((s * .027, .08, .062), (s * .042, .09, .062), .006, DARK)
+    f.rod((s * .042, .09, .062), (s * .057, .08, .056), .006, DARK)
+f.end()
+f.group('peek', (0, 0, 0))                        # now and then: big shiny eyes
+for s in (-1, 1):
+    f.S((s * .042, .084, .057), (.033, .035, .022), '180a04')
+    f.S((s * .037, .092, .069), (.011, .011, .006), 'ffffff', mat='e')
+    f.S((s * .047, .077, .068), (.006, .006, .004), 'ffffff', mat='e')
+f.end()
+for s in (-1, 1):
+    f.group('ear', (s * .064, .105, -.008), s)
+    f.S((0, .008, 0), (.038, .044, .024), FUR)
+    f.S((0, .008, .01), (.02, .025, .01), PAW)
+    f.end()
+# Santa hat, flopping over to one side
+f.T((0, .118, -.012), (.1, .7, .095), 'ffffff')
+f.K((0, .148, -.012), (.098, .032, .093), RED_)
+f.chain([(0, .172, -.014), (.04, .188, -.016), (.082, .163, -.016)], [.042, .028], RED_)
+f.S((.096, .145, -.016), (.042,) * 3, 'ffffff')
+f.end()
+for s, phase in ((1, 0), (-1, 1)):                # little hearts float up
+    f.group('heart', (s * .1, .25, .03), phase)
+    for d in (-1, 1):
+        f.S((d * .009, .006, 0), (.024, .023, .014), 'ff5c8a', mat='e')
+    f.C((0, -.006, 0), (.022, .022, .012), 'ff5c8a', mat='e', rot=(0, 0, 45))
+    f.end()
+f.end()
+
 # ---------------- owner gifts: not sold, only the owner can hand them out ----------------
 GIFT = 8
 def gift(index, name, anchor): return Item(GIFT, index, 0, name, anchor)

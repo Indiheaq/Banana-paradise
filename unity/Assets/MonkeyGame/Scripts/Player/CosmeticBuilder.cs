@@ -51,22 +51,31 @@ namespace Branchbound
             var item = Items.Find(i => i.category == category && i.index == index);
             if (item == null) return;
             Transform group = null;
+            var outer = new Stack<Transform>();   // groups can sit inside groups
             var made = new List<Renderer>();
             foreach (var t in item.lines)
             {
                 if (t[0] == "g")
                 {
+                    var parent = group != null ? group : t[2] == "head" ? head : t[2] == "handL" ? hands[0] : torso;
+                    outer.Push(group);
                     group = new GameObject("Moving").transform;
-                    group.SetParent(t[2] == "head" ? head : t[2] == "handL" ? hands[0] : torso, false);
+                    group.SetParent(parent, false);
                     group.localPosition = V(t, 3);
                     if (t[1] == "flap") group.gameObject.AddComponent<Flap>().side = N(t[6]);
                     else if (t[1] == "spin") group.gameObject.AddComponent<Orbit>();
                     else if (t[1] == "bob") group.gameObject.AddComponent<Bob>();
                     else if (t[1] == "wind") group.gameObject.AddComponent<Wind>().tilt = N(t[6]);
                     else if (t[1] == "gummy") group.gameObject.AddComponent<GummyBear>().head = head;
-                    else group.gameObject.AddComponent<Flicker>();
+                    else if (t[1] == "flicker") group.gameObject.AddComponent<Flicker>();
+                    else
+                    {
+                        var cute = group.gameObject.AddComponent<CapyMotion>();
+                        cute.move = t[1];
+                        cute.side = N(t[6]);
+                    }
                 }
-                else if (t[0] == "e") group = null;
+                else if (t[0] == "e") group = outer.Pop();
                 else if (t[0] == "r") Recolour(t[1], torso.parent, fur, skin);
                 else if (t[0] == "l") Lightning.Around(torso, Vector3.zero, World.Hex(0x7fd4ff));
                 else if (t[0] == "p")

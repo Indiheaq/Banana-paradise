@@ -154,7 +154,7 @@ namespace Branchbound
         public void SetHidden(bool value)
         {
             hidden = value;
-            foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = !hidden;
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = !hidden;
         }
 
         public void SetTint(Color? c)

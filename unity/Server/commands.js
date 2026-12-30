@@ -20,6 +20,7 @@ const COSMETICS = {   // name -> "category:item", matching the shop in the game
   invisiblecloak: '6:3', floatingbanana: '7:1', miniufo: '7:2', dragoncompanion: '7:3',
   businesssuit: '6:4',
   minerhat: '0:30',
+  capybaraplush: '7:4', capybara: '7:4',
   round: '1:1', shades: '1:2', visor: '1:3',
   bowtie: '2:1', scarf: '2:2', backpack: '2:3', bananacharm: '2:4',
 };

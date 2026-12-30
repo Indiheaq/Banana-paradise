@@ -106,13 +106,17 @@ def base_monkey(hat):
 
 def dress(item):
     P = base_monkey(item.cat == mc.HATS or item.name == 'Ape Beanie')
-    group = None
+    hidden = False
+    stack = []    # (position, anchor) of the groups we are inside
     for line in item.lines:
         t = line.split()
         if t[0] == 'g':
-            group = (np.array([float(v) for v in t[3:6]]), t[2])
+            here = np.array([float(v) for v in t[3:6]])
+            stack.append((stack[-1][0] + here, stack[-1][1]) if stack else (here, t[2]))
+            hidden = t[1] == 'peek'
         elif t[0] == 'e':
-            group = None
+            stack.pop()
+            hidden = False
         elif t[0] == 'r' and t[1] == 'suit':
             navy = '1f2a44'
             def jacket(i, c, V):
@@ -125,12 +129,12 @@ def dress(item):
             kind = {'gold': 'g', 'diamond': 'd', 'ghost': 't'}[t[1]]
             new = {'gold': (GOLDFUR, 'ffd447'), 'diamond': ('bfefff', 'e6fbff'), 'ghost': ('8fb8ff', 'd0e2ff')}[t[1]]
             P = [(new[0] if c == FUR else new[1], kind, V, F) if c in (FUR, SKIN) else (c, m, V, F) for c, m, V, F in P]
-        elif t[0] == 'p':
+        elif t[0] == 'p' and not hidden:
             shape, anchor = t[1], t[2]
             at = np.array([float(v) for v in t[3:6]]); size = np.array([float(v) for v in t[6:9]])
             colour, mat = t[9], t[10]; r = [float(v) for v in t[11:14]]
-            if group:
-                anchor = group[1]; at = at + group[0]
+            if stack:
+                anchor = stack[-1][1]; at = at + stack[-1][0]
             sides = [(1, HANDS[0])] if anchor == 'handL' else [(1, HANDS[1])] if anchor == 'handR' else [(-1, HANDS[0]), (1, HANDS[1])] if anchor == 'hands' else [(1, H if anchor == 'head' else TORSO)]
             for s, origin in sides:
                 V, F = MESH[shape]
