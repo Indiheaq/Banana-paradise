@@ -171,6 +171,15 @@ namespace Branchbound
                 var now = r.sharedMaterial.color;
                 bool isFur = now == fur;
                 if (!isFur && now != skin) continue;
+                if (kind == "suit")
+                {
+                    // Jacket and sleeves only: the chest, the belly patch and the arms.
+                    var part = r.transform;
+                    bool jacket = part.name == "Chest" || (!isFur && part.parent.name == "Torso");
+                    bool sleeve = isFur && part.parent == monkey && part.name != "Neck";
+                    if (jacket || sleeve) r.sharedMaterial = World.Mat(World.Hex(0x1f2a44));
+                    continue;
+                }
                 if (kind == "gold") r.sharedMaterial = World.Gold(World.Hex(isFur ? 0xffb400 : 0xffd447));
                 else if (kind == "diamond")
                     r.sharedMaterial = World.Shine(World.Hex(isFur ? 0xbfefff : 0xe6fbff), new Color(0.35f, 0.55f, 0.85f), Color.white);

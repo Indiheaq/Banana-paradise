@@ -52,6 +52,7 @@ H = np.array([0, 1.2, 0]); TORSO = H + (0, -.35, -.05)
 HANDS = [np.array([s * .36, .62, .2]) for s in (-1, 1)]
 FUR, SKIN = '7a4a2a', 'f2c59a'
 
+SLEEVES = set()
 def base_monkey(hat):
     P = []     # (colour key, material, vertices, faces)
     def add(shape, o, p, s, c, r=(0, 0, 0), mat='m'):
@@ -65,6 +66,7 @@ def base_monkey(hat):
         K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
         R = np.eye(3) + K + K @ K / (1 + k) if k > -.999 else np.diag([1, -1, -1])
         P.append((c, 'm', (V * np.array([w, L * .5, w])) @ R.T + (a + b) / 2, F))
+    SLEEVES.clear()
     ball(H, (0, 0, 0), (.34, .32, .3), FUR); ball(H, (0, -.02, .1), (.26, .22, .12), SKIN); ball(H, (0, -.07, .15), (.18, .12, .1), SKIN)
     for s in (-1, 1):
         ball(H, (s * .18, .03, 0), (.13, .13, .05), FUR); ball(H, (s * .19, .03, .02), (.07, .07, .03), SKIN)
@@ -77,7 +79,7 @@ def base_monkey(hat):
         for k in (-1, 0, 1):
             ball(H, (k * .035, .17 - abs(k) * .012, .03), (.035, .09, .035), FUR, (15, 0, -k * 28))
     prof = [(-.262, 0), (-.235, .09), (-.16, .132), (-.05, .145), (.06, .185), (.11, .187), (.15, .173), (.185, .135), (.215, 0)]
-    V, F = lathe(prof, 28); P.append((FUR, 'm', V * np.array([1, 1, .78]) + TORSO, F))
+    V, F = lathe(prof, 28); SLEEVES.add(len(P)); P.append((FUR, 'm', V * np.array([1, 1, .78]) + TORSO, F))
     ball(TORSO, (0, -.02, .08), (.25, .3, .14), SKIN)
     bone(TORSO + (0, .14, 0), H + (0, -.07, -.02), .14, FUR, .95, .9)
     prev = np.array([0, -.18, -.07])
@@ -90,6 +92,7 @@ def base_monkey(hat):
         to = wr - sh; half = np.linalg.norm(to) / 2; bn = max(.36, half)
         u = to / np.linalg.norm(to); pole = np.array([s, -.6, -.4]); pole = pole - u * np.dot(pole, u); pole /= np.linalg.norm(pole)
         el = sh + to * .5 + pole * math.sqrt(max(0, bn * bn - half * half))
+        SLEEVES.update(range(len(P), len(P) + 5))    # the two arm bones and three joint balls
         bone(sh, el, .125, FUR, 1.08, .72); bone(el, wr, .095, FUR, 1.15, .62)
         ball(sh, (0, 0, 0), (.145,) * 3, FUR); ball(el, (0, 0, 0), (.09,) * 3, FUR); ball(wr, (0, 0, 0), (.075,) * 3, FUR)
         ball(hand, (0, 0, -.01), (.12, .065, .13), FUR); ball(hand, (0, -.018, -.005), (.1, .045, .11), SKIN)
@@ -110,6 +113,14 @@ def dress(item):
             group = (np.array([float(v) for v in t[3:6]]), t[2])
         elif t[0] == 'e':
             group = None
+        elif t[0] == 'r' and t[1] == 'suit':
+            navy = '1f2a44'
+            def jacket(i, c, V):
+                c0 = V.mean(axis=0)
+                if c == FUR and i in SLEEVES: return navy
+                if c == SKIN and np.allclose(c0, TORSO + (0, -.02, .08), atol=.02): return navy
+                return c
+            P = [(jacket(i, c, V), m, V, F) for i, (c, m, V, F) in enumerate(P)]
         elif t[0] == 'r':
             kind = {'gold': 'g', 'diamond': 'd', 'ghost': 't'}[t[1]]
             new = {'gold': (GOLDFUR, 'ffd447'), 'diamond': ('bfefff', 'e6fbff'), 'ghost': ('8fb8ff', 'd0e2ff')}[t[1]]

@@ -543,6 +543,20 @@ u.S((0, .15, .15), (.045, .045, .025), GOLD, mat='g')
 for x, y, z in ((-.19, -.1, .1), (.2, -.22, .09), (.14, .04, .14), (-.1, -.3, .14)):
     sparkle(u, (x, y, z), .05, 'ffffff')
 
+u = suit(4, 1200, 'Business Suit')
+u.lines.append('r suit')    # navy sleeves and jacket; head, hands and tail stay as they are
+NAVY, DARK_NAVY, TIE = '1f2a44', '141b2e', 'd4202c'
+u.K((0, .06, .152), (.13, .085, .022), 'ffffff', rot=(180, 0, 0))                      # shirt front
+for s in (-1, 1):
+    u.rod((s * .072, .146, .146), (s * .004, -.028, .163), .026, DARK_NAVY)            # lapel
+    u.C((s * .036, .148, .152), (.055, .026, .012), 'ffffff', rot=(0, s * 14, -s * 28))  # collar
+u.C((0, .128, .17), (.032, .028, .018), 'b0141f', rot=(0, 0, 45))                     # knot
+u.K((0, .068, .17), (.046, .052, .012), TIE)                                          # tie widens downwards
+u.K((0, .001, .17), (.046, .015, .012), TIE, rot=(180, 0, 0))                         # and ends in a point
+for y, z in ((-.066, .152), (-.116, .14)):
+    u.S((0, y, z), (.022, .022, .012), GOLD, mat='g')
+u.C((-.098, .07, .132), (.036, .02, .012), 'ffffff', rot=(0, -38, 0))                 # pocket square
+
 # ---------------- floating friends ----------------
 def pet(index, price, name): return Item(PET, index, price, name, 'torso')
 
