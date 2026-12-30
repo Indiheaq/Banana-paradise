@@ -16,7 +16,7 @@ namespace Branchbound
 
     public static class Maps
     {
-        public static readonly string[] Names = { "Forest", "City", "Mountain", "Lava", "Space", "Meet Owner" };
+        public static readonly string[] Names = { "Forest", "City", "Mountain", "Lava", "Zero Gravity", "Meet Owner", "Beach" };
         public const int Paradise = 5;
 
         public static MapInfo Build(int map, Transform root)
@@ -30,6 +30,7 @@ namespace Branchbound
                 case 3: LavaMap.Build(root, info, rng); break;
                 case 4: SpaceMap.Build(root, info, rng); break;
                 case Paradise: ParadiseMap.Build(root, info, rng); break;
+                case 6: BeachMap.Build(root, info, rng); break;
                 default: ForestMap.Build(root, info, rng); break;
             }
             return info;

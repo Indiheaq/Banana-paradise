@@ -46,7 +46,7 @@ namespace Branchbound
                 {
                     SaveData.Current.secrets.Add(item.secretId);
                     SaveData.Current.AddCoins(100);
-                    hud.Toast("Golden banana found! +100 (" + SaveData.Current.secrets.Count + "/15)");
+                    hud.Toast("Golden banana found! +100 (" + SaveData.Current.secrets.Count + "/18)");
                 }
                 else
                 {

@@ -18,7 +18,7 @@ const MSG = {
 };
 const MODE = { CASUAL: 0, TAG: 1, INFECTION: 2, HIDESEEK: 3, PARKOUR: 4 };
 const PHASE = { WAITING: 0, COUNTDOWN: 1, PLAYING: 2, RESULTS: 3 };
-const MAPS = 6;
+const MAPS = 7;
 const MEET = 5;                  // the Meet the Owner area (holds more players, casual only)
 const MEET_PLAYERS = 20;
 const MAX_PLAYERS = 10;

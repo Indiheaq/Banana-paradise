@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs');
 
-const MAPS = ['forest', 'city', 'mountain', 'lava', 'space', 'paradise'];
+const MAPS = ['forest', 'city', 'mountain', 'lava', 'space', 'paradise', 'beach'];
 const MOD_COMMANDS = ['help', 'players', 'kick', 'tempban', 'mute', 'unmute', 'freeze', 'unfreeze', 'respawn'];
 const MODES = ['casual', 'tag', 'infection', 'hideseek', 'parkour'];
 const COLORS = ['cocoa', 'honey', 'ink', 'cloud', 'berry', 'sky', 'moss', 'tangerine', 'grape', 'rose', 'gold'];

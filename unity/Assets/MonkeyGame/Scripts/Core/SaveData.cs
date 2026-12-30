@@ -25,7 +25,7 @@ namespace Branchbound
         public int tutorialStep;
         public string deviceId = "", ownerKey = "";
         public bool ownerTag = true, creatorTag = true, testerTag;
-        public float[] bestTimes = new float[6];
+        public float[] bestTimes = new float[7];
 
         const string Key = "branchbound.save";
         public static SaveData Current;
@@ -35,7 +35,8 @@ namespace Branchbound
             Current = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key, "{}")) ?? new SaveData();
             if (string.IsNullOrEmpty(Current.name)) Current.name = "Monkey" + UnityEngine.Random.Range(100, 999);
             if (string.IsNullOrEmpty(Current.deviceId)) { Current.deviceId = Guid.NewGuid().ToString("N"); Save(); }
-            if (Current.bestTimes == null || Current.bestTimes.Length != 6) Current.bestTimes = new float[6];
+            if (Current.bestTimes == null) Current.bestTimes = new float[7];
+            if (Current.bestTimes.Length != 7) System.Array.Resize(ref Current.bestTimes, 7);   // keep old records
         }
 
         public static void Save()
