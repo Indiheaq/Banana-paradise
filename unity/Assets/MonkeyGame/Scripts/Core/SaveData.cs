@@ -12,6 +12,7 @@ namespace Branchbound
         public bool buddy = true;   // little monkey on your shoulder
         public int gear;   // owner cosmetics that are switched on
         public int color, hat, glasses;
+        public int back, aura, hands, suit, pet;
         public int accessory = 5;   // new players start out wearing the Banana Badge
         public int coins = 100;
         public List<string> owned = new List<string>();
@@ -46,6 +47,28 @@ namespace Branchbound
         }
 
         public void AddCoins(int amount) { coins += amount; Save(); }
+
+        /// <summary>The item worn in a shop category.</summary>
+        public int Worn(int category)
+        {
+            int[] worn = { hat, glasses, accessory, back, aura, hands, suit, pet };
+            return worn[category];
+        }
+
+        public void Wear(int category, int item)
+        {
+            switch (category)
+            {
+                case 0: hat = item; break;
+                case 1: glasses = item; break;
+                case 2: accessory = item; break;
+                case 3: back = item; break;
+                case 4: aura = item; break;
+                case 5: hands = item; break;
+                case 6: suit = item; break;
+                case 7: pet = item; break;
+            }
+        }
 
         public bool Owns(string item) { return owned.Contains(item); }
 

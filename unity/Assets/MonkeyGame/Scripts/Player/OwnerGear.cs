@@ -7,7 +7,8 @@ namespace Branchbound
     public static class OwnerGear
     {
         public const int Wings = 1, Badge = 2, YellowGlow = 4, GodAura = 8, All = 15;
-        public const int FirstHat = 10;   // hats 10 and up belong to the owner
+        public const int FirstHat = 10, LastHat = 12;   // these hats belong to the owner
+        public static bool IsOwnerHat(int hat) { return hat >= FirstHat && hat <= LastHat; }
 
         static readonly Color Gold = new Color(1f, 0.71f, 0f), PaleGold = new Color(1f, 0.83f, 0.28f);
 

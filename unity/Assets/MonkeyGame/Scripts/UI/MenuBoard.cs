@@ -17,7 +17,7 @@ namespace Branchbound
         Page page = Page.Main;
         bool dirty = true;
         string typed = "";
-        int shopCategory, tagPage, commandPage, namePage;
+        int shopCategory, shopPage, tagPage, commandPage, namePage;
         string line = "";
         bool keyboard;
 
@@ -219,7 +219,7 @@ namespace Branchbound
                     Button(1, 2, "Owner Tag", save.ownerTag ? Green : Gray, () => { save.ownerTag = !save.ownerTag; game.ProfileChanged(); });
                     Button(2, 2, "Take All Off", Red, () =>
                     {
-                        if (save.hat >= OwnerGear.FirstHat) save.hat = 0;
+                        if (OwnerGear.IsOwnerHat(save.hat)) save.hat = 0;
                         save.gear = 0;
                         save.ownerTag = false;
                         game.ProfileChanged();
@@ -377,24 +377,30 @@ namespace Branchbound
 
                 case Page.Shop:
                     Title("SHOP - " + save.coins + " coins");
-                    Button(1, 0, Cosmetics.Categories[shopCategory] + " >", Purple, () => shopCategory = (shopCategory + 1) % 3);
+                    Button(1, 0, Cosmetics.Categories[shopCategory] + " >", Purple,
+                        () => { shopCategory = (shopCategory + 1) % Cosmetics.Categories.Length; shopPage = 0; });
                     Button(2, 0, save.buddy ? "Buddy: On" : "Buddy: Off", save.buddy ? Green : Gray,
                         () => { save.buddy = !save.buddy; game.ProfileChanged(); });
                     var names = Cosmetics.Names[shopCategory];
-                    int count = shopCategory == 0 ? OwnerGear.FirstHat : names.Length;   // owner hats are not sold
-                    for (int i = 0; i < count; i++)
+                    var forSale = new System.Collections.Generic.List<int>();
+                    for (int i = 0; i < names.Length; i++)
+                        if (shopCategory != Cosmetics.Hat || !OwnerGear.IsOwnerHat(i)) forSale.Add(i);   // owner hats are not sold
+                    int shopPages = Mathf.Max(1, (forSale.Count + 11) / 12);
+                    shopPage %= shopPages;
+                    for (int n2 = 0; n2 < 12 && shopPage * 12 + n2 < forSale.Count; n2++)
                     {
-                        int item = i, category = shopCategory, price = Cosmetics.Prices[shopCategory][i];
+                        int item = forSale[shopPage * 12 + n2], category = shopCategory, price = Cosmetics.Prices[shopCategory][item];
                         string key = category + ":" + item;
                         bool owned = price == 0 || save.Owns(key);
-                        int worn = category == 0 ? save.hat : category == 1 ? save.glasses : save.accessory;
-                        Button(i % 3, 1 + i / 3, owned ? names[i] : names[i] + " " + price, worn == i ? Green : owned ? Blue : Gold, () =>
+                        Button(n2 % 3, 1 + n2 / 3, owned ? names[item] : names[item] + " " + price,
+                            save.Worn(category) == item ? Green : owned ? Blue : Gold, () =>
                         {
                             if (!owned && !save.Buy(key, price)) { game.Hud.Toast("Not enough coins"); return; }
-                            if (category == 0) save.hat = item; else if (category == 1) save.glasses = item; else save.accessory = item;
+                            save.Wear(category, item);
                             game.ProfileChanged();
                         });
                     }
+                    if (shopPages > 1) Button(1, 5, "More " + (shopPage + 1) + "/" + shopPages, Blue, () => shopPage++);
                     Back(Page.Main);
                     break;
 

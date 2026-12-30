@@ -292,4 +292,7 @@ test('only the owner can wear owner cosmetics', () => {
   const boss = cleanProfile(asked, true);
   assert.deepStrictEqual([boss.hat, boss.gear], [10, 15]);
   assert.strictEqual(cleanProfile({ hat: 9 }, false).hat, 9);   // shop hats still work
+  assert.strictEqual(cleanProfile({ hat: 29 }, false).hat, 29); // and the newer ones after the owner hats
+  const worn = cleanProfile({ back: 4, aura: 5, hands: 1, suit: 3, pet: 2 }, false);
+  assert.deepStrictEqual([worn.back, worn.aura, worn.hands, worn.suit, worn.pet], [4, 5, 1, 3, 2]);
 });

@@ -37,7 +37,7 @@ namespace Branchbound
                 All[p.id] = r;
             }
             r.profile = p;
-            r.avatar.SetLook(p.color, p.hat, p.glasses, p.accessory, p.gear, p.buddy);
+            r.avatar.SetLook(p.color, p.hat, p.glasses, p.accessory, p.gear, p.buddy, p.back, p.aura, p.hands, p.suit, p.pet);
             r.tag.anchor = TextAnchor.LowerCenter;   // rank lines stack above the name
             string rank = "";
             if ((p.flags & 1) != 0) rank += "<size=84><color=#ffc933><b>• OWNER •</b></color></size>\n";

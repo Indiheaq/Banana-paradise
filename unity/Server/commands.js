@@ -8,6 +8,16 @@ const MODES = ['casual', 'tag', 'infection', 'hideseek', 'parkour'];
 const COLORS = ['cocoa', 'honey', 'ink', 'cloud', 'berry', 'sky', 'moss', 'tangerine', 'grape', 'rose', 'gold'];
 const COSMETICS = {   // name -> "category:item", matching the shop in the game
   cap: '0:1', tophat: '0:2', crown: '0:3', party: '0:4', leaf: '0:5', horns: '0:6', videocap: '0:7', musiccap: '0:8', headphones: '0:9', creatorbanana: '2:6', goldenbanana: '2:7', bananabadge: '2:5',
+  goldencrown: '0:3', partyhat: '0:4', demonhorns: '0:6', bananahat: '0:13', cowboyhat: '0:14',
+  sharkhat: '0:15', angelhalo: '0:16', bananaheadphones: '0:17', wizardhat: '0:18', vikinghelmet: '0:19',
+  piratehat: '0:20', santahat: '0:21', froghat: '0:22', catears: '0:23', duckhat: '0:24',
+  firecrown: '0:25', icecrown: '0:26', galaxyhelmet: '0:27', diamondcrown: '0:28', bananakingcrown: '0:29',
+  pixelglasses: '1:4', heartglasses: '1:5', xrayglasses: '1:6', bananamustache: '1:7', gasmask: '1:8',
+  glowingeyes: '1:9', goldenwings: '3:1', demonwings: '3:2', angelwings: '3:3', jetpack: '3:4',
+  rocketbackpack: '3:5', bananabackpack: '3:6', minimonkeybackpack: '3:7', butterflywings: '3:8', monkeytail: '3:9',
+  lightningaura: '4:1', rainbowaura: '4:2', fireaura: '4:3', iceaura: '4:4', galaxyaura: '4:5',
+  glowingsword: '5:1', goldengloves: '5:2', boxinggloves: '5:3', goldenbananasuit: '6:1', diamondbody: '6:2',
+  invisiblecloak: '6:3', floatingbanana: '7:1', miniufo: '7:2', dragoncompanion: '7:3',
   round: '1:1', shades: '1:2', visor: '1:3',
   bowtie: '2:1', scarf: '2:2', backpack: '2:3', bananacharm: '2:4',
 };
