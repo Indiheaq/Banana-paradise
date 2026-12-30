@@ -245,6 +245,28 @@ for a, at in ring(5, .128, .245):
     h.S((s * .14, .165, c * .14), (.03, .03, .014), '7b3df0', rot=(0, a, 0))
 banana(h, (0, .325, 0), .13, .042, tilt=70, colour=PALE, mat='g')
 
+h = hat(30, 350, 'Miner Hat')
+h.D((0, .125, -.005), (.34, .29, .31), 'ffc61a')
+h.Y((0, .142, -.005), (.355, .037, .325), 'f2b100')
+h.Y((0, .105, -.005), (.4, .007, .37), 'd99a00')                     # brim
+h.C((0, .252, -.005), (.035, .03, .25), 'd99a00')                    # ridge over the top
+h.Y((0, .222, .142), (.085, .025, .085), '6a737d', rot=(72, 0, 0))   # lamp
+h.Y((0, .2295, .1655), (.064, .005, .064), 'fff7b0', mat='e', rot=(72, 0, 0))
+h.S((0, .232, .172), (.13, .13, .06), 'fff2a0', mat='a', rot=(-18, 0, 0))
+SMALL = {'n': ['000', '000', '110', '101', '101'], 'b': ['100', '100', '111', '101', '111'], 'i': ['1', '0', '1', '1', '1'],
+         'z': ['0000', '1111', '0010', '0100', '1111'], 'l': ['1', '1', '1', '1', '1'], 'e': ['000', '111', '101', '110', '111']}
+PIXEL = .0078
+word = [SMALL[c] for c in 'nbizzle']
+left = -(sum(len(g[0]) for g in word) + len(word) - 1) * PIXEL / 2
+for glyph in word:
+    for row, bits in enumerate(glyph):
+        for col, bit in enumerate(bits):
+            if bit == '1':
+                x = -(left + (col + .5) * PIXEL)    # +x is on the viewer's left
+                a = math.asin(x / .1775)
+                h.C((x, .162 - row * PIXEL * 1.15, -.005 + math.cos(a) * .1635), (PIXEL * 1.04, PIXEL * 1.18, .006), '1d1a22', rot=(0, math.degrees(a), 0))
+    left += (len(glyph[0]) + 1) * PIXEL
+
 # ---------------- face (1-3 are the old glasses) ----------------
 def face(index, price, name): return Item(FACE, index, price, name, 'head')
 
