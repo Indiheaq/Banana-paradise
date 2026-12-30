@@ -168,7 +168,8 @@ def shade(colour, mat, n):
         return np.clip(g * .9 + gl[:, None], 0, 1)
     return np.clip(col * (.55 + .5 * np.clip(n @ LIGHT, 0, 1))[:, None], 0, 1)
 
-def render(parts, ctr, span, size, yaw=-16, ss=2):
+def render(parts, ctr, span, size, yaw=-16, ss=2, cache=None, fixed=0):
+    """With a cache, the first `fixed` solid parts are drawn once and reused for later frames."""
     W = size * ss
     grad = np.linspace(0, 1, W)[:, None, None]
     img = np.array([.20, .22, .36]) * (1 - grad) + np.array([.08, .08, .15]) * grad
@@ -176,7 +177,21 @@ def render(parts, ctr, span, size, yaw=-16, ss=2):
     R = rot((0, 0, 0)) @ np.array([[1, 0, 0], [0, math.cos(.1), -math.sin(.1)], [0, math.sin(.1), math.cos(.1)]]) @ rot((0, yaw, 0))
     k = W / span
     order = {'t': 1, 'a': 2}
-    for colour, mat, V, F in sorted(parts, key=lambda p: order.get(p[1], 0)):
+    solid_fixed = [p for i, p in enumerate(parts) if i < fixed and p[1] not in order] if cache is not None else []
+    rest = [p for i, p in enumerate(parts) if not (cache is not None and i < fixed and p[1] not in order)]
+    todo = sorted(rest, key=lambda p: order.get(p[1], 0))
+    if cache is not None:
+        if 'img' in cache:
+            img, zb = cache['img'].copy(), cache['zb'].copy()
+        else:
+            todo = solid_fixed + [None] + todo
+    for part in todo:
+        if part is None:
+            cache['img'], cache['zb'] = img.copy(), zb.copy()
+            continue
+        colour, mat, V, F = part
+        if not np.ptp(V, axis=0).any():    # hidden (scaled to nothing)
+            continue
         v = (V * np.array([-1, 1, 1]) - np.array(ctr) * np.array([-1, 1, 1])) @ R.T
         X = v[:, 0] * k + W / 2; Y = W / 2 - v[:, 1] * k
         N = normals(v, F)
