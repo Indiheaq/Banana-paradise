@@ -2,11 +2,28 @@ using UnityEngine;
 
 namespace Branchbound
 {
-    /// <summary>Bring your arm to your mouth to take a bite. Three bites eat it, and a new one appears later.</summary>
+    /// <summary>
+    /// Lies on your left forearm, looking up, wherever the arm goes. Bring it to your mouth to take a bite.
+    /// Three bites eat it, and a new one appears later.
+    /// </summary>
     public class GummyBear : MonoBehaviour
     {
         const float Near = 0.2f, Away = 0.3f, Regrow = 15f;
-        public Transform head;
+        public Transform head, arm;   // arm is the forearm: its "up" points from the elbow to the wrist
+
+        /// <summary>Called by the monkey straight after it poses its arms, so the bear never lags behind.</summary>
+        public void Follow(Vector3 handUp, float size)
+        {
+            if (arm == null) return;
+            Vector3 along = arm.up;
+            // The side of the forearm that faces the sky. With the arm straight up or down, use the back of the hand.
+            Vector3 sky = Vector3.ProjectOnPlane(Vector3.up, along);
+            if (sky.sqrMagnitude < 0.04f) sky = Vector3.ProjectOnPlane(handUp, along);
+            sky.Normalize();
+            Vector3 wrist = arm.position + along * arm.lossyScale.y;
+            transform.SetPositionAndRotation(wrist - along * 0.085f * size + sky * 0.062f * size,
+                Quaternion.LookRotation(sky, along));   // face to the sky, head towards your hand
+        }
         int bites;
         bool ready = true;
         float back;

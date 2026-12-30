@@ -60,6 +60,7 @@ namespace Branchbound
     public class MonkeyAvatar : MonoBehaviour
     {
         Transform head, torso, neck, hat, glasses, extra;
+        GummyBear gummy;
         readonly Transform[] shoulderBall = new Transform[2], elbowBall = new Transform[2], wristBall = new Transform[2];
         readonly Transform[] upper = new Transform[2], lower = new Transform[2], hand = new Transform[2];
         bool local;
@@ -381,6 +382,8 @@ namespace Branchbound
             for (int g = 0; g < Cosmetics.GiftNames.Length; g++)
                 if ((giftBits & (1 << g)) != 0)
                     CosmeticBuilder.Wear(Cosmetics.Gift, g + 1, head, torso, hand, f, skin, local);
+            gummy = GetComponentInChildren<GummyBear>();
+            if (gummy != null) gummy.arm = lower[0];
 
             // Skip shadows for tiny details; with a full room they are not worth the frame time.
             foreach (var r in GetComponentsInChildren<MeshRenderer>())
@@ -474,6 +477,7 @@ namespace Branchbound
                 elbowBall[i].localScale = Vector3.one * 0.092f * Size;
                 wristBall[i].localScale = Vector3.one * 0.065f * Size;
             }
+            if (gummy != null) gummy.Follow(hand[0].up, Size);
             }
         }
     }

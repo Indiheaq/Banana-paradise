@@ -104,6 +104,17 @@ def base_monkey(hat):
         bone(hand + a, hand + b, .042, FUR); bone(hand + b, hand + (-s * .082, -.028, .045), .036, SKIN)
     return P
 
+def forearm_pose():
+    """Where GummyBear.Follow puts the bear: (rotation, position) for the left arm."""
+    hand = HANDS[0]; sh = TORSO + (-.165, .09, 0); wr = hand - (0, 0, .055)
+    to = wr - sh; half = np.linalg.norm(to) / 2; bn = max(.36, half)
+    u = to / np.linalg.norm(to); pole = np.array([-1, -.6, -.4]); pole = pole - u * np.dot(pole, u); pole /= np.linalg.norm(pole)
+    el = sh + to * .5 + pole * math.sqrt(max(0, bn * bn - half * half))
+    along = (wr - el) / np.linalg.norm(wr - el)
+    sky = np.array([0, 1., 0]) - along * along[1]; sky /= np.linalg.norm(sky)
+    R = np.column_stack((np.cross(along, sky), along, sky))    # local x, y (head), z (face)
+    return R, wr - along * .085 + sky * .062
+
 def dress(item):
     P = base_monkey(item.cat == mc.HATS or item.name == 'Ape Beanie')
     hidden = False
@@ -135,6 +146,12 @@ def dress(item):
             colour, mat = t[9], t[10]; r = [float(v) for v in t[11:14]]
             if stack:
                 anchor = stack[-1][1]; at = at + stack[-1][0]
+            if stack and item.name == 'Gummy Bear':
+                R, where = forearm_pose()
+                V, F = MESH[shape]
+                local = (V * size) @ rot(r).T + at - stack[0][0]
+                P.append((colour, mat, local @ R.T + where, F))
+                continue
             sides = [(1, HANDS[0])] if anchor == 'handL' else [(1, HANDS[1])] if anchor == 'handR' else [(-1, HANDS[0]), (1, HANDS[1])] if anchor == 'hands' else [(1, H if anchor == 'head' else TORSO)]
             for s, origin in sides:
                 V, F = MESH[shape]
@@ -168,13 +185,13 @@ def shade(colour, mat, n):
         return np.clip(g * .9 + gl[:, None], 0, 1)
     return np.clip(col * (.55 + .5 * np.clip(n @ LIGHT, 0, 1))[:, None], 0, 1)
 
-def render(parts, ctr, span, size, yaw=-16, ss=2, cache=None, fixed=0):
+def render(parts, ctr, span, size, yaw=-16, ss=2, cache=None, fixed=0, pitch=.1):
     """With a cache, the first `fixed` solid parts are drawn once and reused for later frames."""
     W = size * ss
     grad = np.linspace(0, 1, W)[:, None, None]
     img = np.array([.20, .22, .36]) * (1 - grad) + np.array([.08, .08, .15]) * grad
     img = np.repeat(img, W, axis=1); zb = np.full((W, W), -1e9)
-    R = rot((0, 0, 0)) @ np.array([[1, 0, 0], [0, math.cos(.1), -math.sin(.1)], [0, math.sin(.1), math.cos(.1)]]) @ rot((0, yaw, 0))
+    R = rot((0, 0, 0)) @ np.array([[1, 0, 0], [0, math.cos(pitch), -math.sin(pitch)], [0, math.sin(pitch), math.cos(pitch)]]) @ rot((0, yaw, 0))
     k = W / span
     order = {'t': 1, 'a': 2}
     solid_fixed = [p for i, p in enumerate(parts) if i < fixed and p[1] not in order] if cache is not None else []
