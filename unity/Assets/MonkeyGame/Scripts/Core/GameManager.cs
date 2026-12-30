@@ -142,14 +142,16 @@ namespace Branchbound
             var s = SaveData.Current;
             // Owner cosmetics only show while the server has confirmed you are the owner.
             int hat = !IsOwner && OwnerGear.IsOwnerHat(s.hat) ? 0 : s.hat;
-            Rig.Avatar.SetLook(s.color, hat, s.glasses, s.accessory, IsOwner ? s.gear : 0, s.buddy, s.back, s.aura, s.hands, s.suit, s.pet);
+            Rig.Avatar.SetLook(s.color, hat, s.glasses, s.accessory, IsOwner ? s.gear : 0, s.buddy, s.back, s.aura, s.hands, s.suit, s.pet,
+                IsOwner ? s.gifts : s.granted & ~s.giftsOff);
         }
 
         ProfileDto Profile()
         {
             var s = SaveData.Current;
-            int flags = (s.ownerTag ? 1 : 0) | (s.creatorTag ? 2 : 0) | (Invisible ? 4 : 0) | (Ghost ? 8 : 0) | (s.testerTag ? 16 : 0);
-            return new ProfileDto { flags = flags, device = s.deviceId, ownerKey = s.ownerKey, name = s.name, color = s.color, hat = s.hat, glasses = s.glasses, accessory = s.accessory, gear = s.gear, buddy = s.buddy, back = s.back, aura = s.aura, hands = s.hands, suit = s.suit, pet = s.pet };
+            int flags = (s.ownerTag ? 1 : 0) | (s.creatorTag ? 2 : 0) | (Invisible ? 4 : 0) | (Ghost ? 8 : 0) | (s.testerTag ? 16 : 0)
+                | (s.coOwnerTag ? 64 : 0) | (s.apeTag ? 128 : 0) | (s.modelerTag ? 256 : 0);
+            return new ProfileDto { flags = flags, device = s.deviceId, ownerKey = s.ownerKey, name = s.name, color = s.color, hat = s.hat, glasses = s.glasses, accessory = s.accessory, gear = s.gear, buddy = s.buddy, back = s.back, aura = s.aura, hands = s.hands, suit = s.suit, pet = s.pet, gifts = s.gifts, giftsOff = s.giftsOff };
         }
 
         void WhenOnline(Action action)
@@ -213,6 +215,7 @@ namespace Branchbound
                     Rig.Avatar.Size = e.scale / 100f;
                     Rig.GodMode = e.god;
                     IsMod = e.mod;
+                    if (!IsOwner && save.granted != e.gifts) { save.granted = e.gifts; SaveData.Save(); ApplyLook(); }
                     break;
                 case "teleport":
                     Rig.Teleport(new Vector3(e.x, e.y, e.z), Rig.transform.eulerAngles.y);

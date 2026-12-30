@@ -26,7 +26,8 @@ const STATE_BYTES = 21 * 4;       // head pos+rot, left hand pos+rot, right hand
 const MAX_FRAME = 4096;
 const TAG_RADIUS = 0.6;
 const TAG_COOLDOWN_MS = 2500;
-const FLAG = { OWNER_TAG: 1, CREATOR_TAG: 2, INVISIBLE: 4, GHOST: 8, TESTER: 16, MOD: 32 };   // only ever granted to the owner
+const FLAG = { OWNER_TAG: 1, CREATOR_TAG: 2, INVISIBLE: 4, GHOST: 8, TESTER: 16, MOD: 32, CO_OWNER: 64, APE: 128, MODELER: 256 };   // labels only, except MOD
+const GIFT_SHIFT = 10, ALL_GIFTS = 15;   // gift items: sword 1, beanie 2, cat 4, gummy bear 8
 const hidden = c => (c.profile.flags & (FLAG.INVISIBLE | FLAG.GHOST)) !== 0;   // sits out of tag games
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
@@ -48,7 +49,9 @@ function cleanProfile(p, owner) {
   if (!owner && /[o0]wn[e3]r|cr[e3]at[o0]r|t[e3]st[e3]r|d[e3]f[i1][e3]d/i.test(name)) name = 'Monkey';   // no impersonating
   return {
     name,
-    flags: owner ? clampInt(p.flags, 0, 63, 0) : 0,
+    flags: owner ? clampInt(p.flags, 0, 511, 0) : 0,
+    gifts: owner ? clampInt(p.gifts, 0, ALL_GIFTS, 0) : 0,              // others only get what they were given
+    granted: 0,
     color: clampInt(p.color, 0, 63, 0),
     hat: !owner && p.hat >= OWNER_HAT && p.hat <= LAST_OWNER_HAT ? 0 : clampInt(p.hat, 0, 63, 0),   // owner hats
     gear: owner ? clampInt(p.gear, 0, 15, 0) : 0,                       // wings, badge, auras
@@ -71,14 +74,24 @@ function startServer(opts = {}) {
   if (cfg.bansFile && fs.existsSync(cfg.bansFile)) bans = JSON.parse(fs.readFileSync(cfg.bansFile, 'utf8'));
   const saveBans = () => { if (cfg.bansFile) fs.writeFileSync(cfg.bansFile, JSON.stringify(bans)); };
   const activeBan = (device, ip) => bans.find(b => b.until > Date.now() && ((device && b.device === device) || b.ip === ip));
-  // Tags the owner has given out: { deviceId: flag bits }. The Owner tag can never be given.
-  const GIVABLE = FLAG.CREATOR_TAG | FLAG.TESTER | FLAG.MOD;
+  // Tags and gifts the owner has given out: { deviceId: bits }. The Owner tag can never be given.
+  const GIVABLE = FLAG.CREATOR_TAG | FLAG.TESTER | FLAG.MOD | FLAG.CO_OWNER | FLAG.APE | FLAG.MODELER;
+  const LABELS = { [FLAG.CREATOR_TAG]: 'Creator tag', [FLAG.TESTER]: 'Tester tag', [FLAG.MOD]: 'Mod tag', [FLAG.CO_OWNER]: 'Co-Owner tag',
+    [FLAG.APE]: 'Absolute Ape tag', [FLAG.MODELER]: 'Modeler tag', [1 << GIFT_SHIFT]: 'Wind Sword', [2 << GIFT_SHIFT]: 'Ape Beanie',
+    [4 << GIFT_SHIFT]: 'Shoulder Cat', [8 << GIFT_SHIFT]: 'Gummy Bear' };
   let grants = {};
   if (cfg.tagsFile && fs.existsSync(cfg.tagsFile)) grants = JSON.parse(fs.readFileSync(cfg.tagsFile, 'utf8'));
+  const granted = c => (c.device && Object.hasOwn(grants, c.device) ? grants[c.device] : 0);
+  function applyGrants(c, profile) {
+    profile.flags = (profile.flags & ~GIVABLE) | (granted(c) & GIVABLE);
+    profile.granted = (granted(c) >> GIFT_SHIFT) & ALL_GIFTS;
+    profile.gifts = profile.granted & ~c.giftsOff;
+  }
   function profileFor(c, o) {
     const profile = cleanProfile(o, c.owner);
     profile.scale = c.scale;   // only commands change size
-    if (!c.owner && Object.hasOwn(grants, c.device)) profile.flags |= grants[c.device] & GIVABLE;
+    c.giftsOff = clampInt(o.giftsOff, 0, ALL_GIFTS, 0);
+    if (!c.owner) applyGrants(c, profile);
     return profile;
   }
   const muted = new Set();
@@ -342,7 +355,7 @@ function startServer(opts = {}) {
 
   const effect = (c, e) => send(c, json(MSG.EFFECT, e));
   const sendRoomFx = c => c.room && effect(c, Object.assign({ name: 'room' }, c.room.fx));
-  const sendMe = c => effect(c, { name: 'me', frozen: c.frozen, speed: c.speed, scale: c.scale, god: c.god, mod: isMod(c) });
+  const sendMe = c => effect(c, { name: 'me', frozen: c.frozen, speed: c.speed, scale: c.scale, god: c.god, mod: isMod(c), gifts: c.owner ? 0 : (granted(c) >> GIFT_SHIFT) & ALL_GIFTS });
 
   const run = createCommands({
     cfg, rooms, clients, muted, isMod, sendQueue, MEET, effect, sendRoomFx, sendMe, remove, setRoom,
@@ -438,18 +451,17 @@ function startServer(opts = {}) {
         const target = room && room.players.get(o.target);
         if (!target || target.owner) return;
         const name = target.profile.name;
-        if (o.tag) {                          // give the tag, or take it back
-          if (![FLAG.CREATOR_TAG, FLAG.TESTER, FLAG.MOD].includes(o.tag) || !target.device) return;
-          const label = o.tag === FLAG.TESTER ? 'Tester' : o.tag === FLAG.MOD ? 'Mod' : 'Creator';
-          const bits = (Object.hasOwn(grants, target.device) ? grants[target.device] : 0) ^ o.tag;
+        if (o.tag) {                          // give the tag or gift, or take it back
+          if (!Object.hasOwn(LABELS, o.tag) || !target.device) return;
+          const bits = granted(target) ^ o.tag;
           grants = { ...grants, [target.device]: bits };
           if (cfg.tagsFile) fs.writeFileSync(cfg.tagsFile, JSON.stringify(grants));
-          target.profile.flags = (target.profile.flags & ~GIVABLE) | bits;
+          applyGrants(target, target.profile);
           broadcast(room, json(MSG.PLAYER_JOIN, info(target)));
           const given = (bits & o.tag) !== 0;
           sendMe(target);
-          error(target, given ? `You got the ${label} tag!` : `Your ${label} tag was removed`);
-          return error(c, `${given ? 'Gave' : 'Removed'} ${label}: ${name}`);
+          error(target, given ? `You got the ${LABELS[o.tag]}!` : `Your ${LABELS[o.tag]} was removed`);
+          return error(c, `${given ? 'Gave' : 'Removed'} ${LABELS[o.tag]}: ${name}`);
         }
         if (o.ban) {
           bans = bans.filter(b => b.until > Date.now());

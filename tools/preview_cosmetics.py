@@ -102,7 +102,7 @@ def base_monkey(hat):
     return P
 
 def dress(item):
-    P = base_monkey(item.cat == mc.HATS)
+    P = base_monkey(item.cat == mc.HATS or item.name == 'Ape Beanie')
     group = None
     for line in item.lines:
         t = line.split()
@@ -120,7 +120,7 @@ def dress(item):
             colour, mat = t[9], t[10]; r = [float(v) for v in t[11:14]]
             if group:
                 anchor = group[1]; at = at + group[0]
-            sides = [(1, HANDS[1])] if anchor == 'handR' else [(-1, HANDS[0]), (1, HANDS[1])] if anchor == 'hands' else [(1, H if anchor == 'head' else TORSO)]
+            sides = [(1, HANDS[0])] if anchor == 'handL' else [(1, HANDS[1])] if anchor == 'handR' else [(-1, HANDS[0]), (1, HANDS[1])] if anchor == 'hands' else [(1, H if anchor == 'head' else TORSO)]
             for s, origin in sides:
                 V, F = MESH[shape]
                 v = (V * size) @ rot(r).T
@@ -215,6 +215,9 @@ def view(item):
         return (0, .98, -.1), 1.15, -12
     if item.cat == mc.HANDS:
         return ((.33, .76, .2), .72, -22) if item.name == 'Glowing Sword' else ((0, .68, .15), 1.0, -12)
+    if item.cat == mc.GIFT:
+        return {'Wind Sword': ((0, 1.02, -.15), 1.25, 150), 'Ape Beanie': ((0, 1.27, 0), .62, -14),
+                'Shoulder Cat': ((-.11, 1.08, 0), .8, -12), 'Gummy Bear': ((-.32, .7, .12), .46, 25)}[item.name]
     if item.cat == mc.PET: return (-.19, 1.05, 0), 1.08, -10
     return (0, .94, 0), 1.2, -14
 

@@ -57,11 +57,13 @@ namespace Branchbound
                 if (t[0] == "g")
                 {
                     group = new GameObject("Moving").transform;
-                    group.SetParent(t[2] == "head" ? head : torso, false);
+                    group.SetParent(t[2] == "head" ? head : t[2] == "handL" ? hands[0] : torso, false);
                     group.localPosition = V(t, 3);
                     if (t[1] == "flap") group.gameObject.AddComponent<Flap>().side = N(t[6]);
                     else if (t[1] == "spin") group.gameObject.AddComponent<Orbit>();
                     else if (t[1] == "bob") group.gameObject.AddComponent<Bob>();
+                    else if (t[1] == "wind") group.gameObject.AddComponent<Wind>().tilt = N(t[6]);
+                    else if (t[1] == "gummy") group.gameObject.AddComponent<GummyBear>().head = head;
                     else group.gameObject.AddComponent<Flicker>();
                 }
                 else if (t[0] == "e") group = null;

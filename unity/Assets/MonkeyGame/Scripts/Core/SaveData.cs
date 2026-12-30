@@ -26,6 +26,9 @@ namespace Branchbound
         public int tutorialStep;
         public string deviceId = "", ownerKey = "";
         public bool ownerTag = true, creatorTag = true, testerTag;
+        public bool coOwnerTag, apeTag, modelerTag;
+        public int gifts;              // owner: which gift items you are wearing
+        public int granted, giftsOff;  // gifts the owner gave you, and the ones you took off
         public float[] bestTimes = new float[7];
 
         const string Key = "branchbound.save";

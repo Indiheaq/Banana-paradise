@@ -296,3 +296,26 @@ test('only the owner can wear owner cosmetics', () => {
   const worn = cleanProfile({ back: 4, aura: 5, hands: 1, suit: 3, pet: 2 }, false);
   assert.deepStrictEqual([worn.back, worn.aura, worn.hands, worn.suit, worn.pet], [4, 5, 1, 3, 2]);
 });
+
+test('only the owner can hand out gift items and new tags', async t => {
+  const make = await setup(t, { ownerKey: 'banana123' });
+  const boss = await make('Boss', { ownerKey: 'banana123' });
+  boss.send(MSG.CREATE, {});
+  const { code } = await boss.wait(MSG.JOINED);
+  const pal = await make('Pal', { device: 'pal-device', gifts: 15, flags: 448 });
+  pal.send(MSG.JOIN, { code });
+  const mine = (await pal.wait(MSG.JOINED)).players.find(p => p.id === pal.id);
+  assert.deepStrictEqual([mine.gifts, mine.flags], [0, 0]);      // cannot give them to yourself
+  pal.send(MSG.OWNER_ACTION, { target: pal.id, tag: 1024 });
+  assert.match((await pal.wait(MSG.ERROR)).message, /Owner only/);
+
+  boss.send(MSG.OWNER_ACTION, { target: pal.id, tag: 4 << 10 });  // the cat
+  await pal.wait(MSG.EFFECT, e => e.name === 'me' && e.gifts === 4);
+  boss.send(MSG.OWNER_ACTION, { target: pal.id, tag: 64 });       // co-owner is only a label
+  await pal.wait(MSG.PLAYER_JOIN, p => p.id === pal.id && p.flags === 64 && p.gifts === 4);
+  pal.send(MSG.OWNER_CMD, { text: '/players' });
+  assert.match((await pal.wait(MSG.ERROR, e => /only/i.test(e.message))).message, /Owner only/);
+
+  pal.send(MSG.PROFILE, { name: 'Pal', giftsOff: 4, gifts: 15 });  // taking it off
+  await boss.wait(MSG.PLAYER_JOIN, p => p.id === pal.id && p.gifts === 0 && p.granted === 4);
+});

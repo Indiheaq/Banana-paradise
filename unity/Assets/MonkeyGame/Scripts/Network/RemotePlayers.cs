@@ -37,10 +37,13 @@ namespace Branchbound
                 All[p.id] = r;
             }
             r.profile = p;
-            r.avatar.SetLook(p.color, p.hat, p.glasses, p.accessory, p.gear, p.buddy, p.back, p.aura, p.hands, p.suit, p.pet);
+            r.avatar.SetLook(p.color, p.hat, p.glasses, p.accessory, p.gear, p.buddy, p.back, p.aura, p.hands, p.suit, p.pet, p.gifts);
             r.tag.anchor = TextAnchor.LowerCenter;   // rank lines stack above the name
             string rank = "";
             if ((p.flags & 1) != 0) rank += "<size=84><color=#ffc933><b>• OWNER •</b></color></size>\n";
+            if ((p.flags & 64) != 0) rank += "<color=#ff9f43><b>• CO-OWNER •</b></color>\n";
+            if ((p.flags & 128) != 0) rank += "<color=#7ddc3c><b>ABSOLUTE APE</b></color>\n";
+            if ((p.flags & 256) != 0) rank += "<color=#ff7ac8>[MODELER]</color>\n";
             if ((p.flags & 2) != 0) rank += "<color=#d27bff><b>• CONTENT CREATOR •</b></color>\n";
             if ((p.flags & 16) != 0) rank += "<color=#4dff9a>[TESTER]</color>\n";
             if ((p.flags & 32) != 0) rank += "<color=#53c8ff>[MOD]</color>\n";

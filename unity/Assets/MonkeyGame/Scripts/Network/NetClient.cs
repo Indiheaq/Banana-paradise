@@ -14,11 +14,12 @@ namespace Branchbound
         Voice, RemoteVoice, Leave, Profile, Error, Mode, SetMode, Start, Ping, Pong, Finish, Board, OwnerAuth, OwnerOk, OwnerAction, Kicked, OwnerCmd, Reply, Effect, QueueSet, Queue, Disconnected = 255
     }
 
-    [Serializable] public class ProfileDto { public int version = 1; public int id; public string name, device, ownerKey; public int color, hat, glasses, accessory, back, aura, hands, suit, pet, gear, flags, scale = 100; public bool buddy; }
+    [Serializable] public class ProfileDto { public int version = 1; public int id; public string name, device, ownerKey; public int color, hat, glasses, accessory, back, aura, hands, suit, pet, gifts, giftsOff, granted, gear, flags, scale = 100; public bool buddy; }
     [Serializable] public class TextDto { public string text; }
     [Serializable] public class EffectDto
     {
         public string name, text;
+        public int gifts;
         public float value, x, y, z, gravity, time = 1, speed = 1;
         public int scale = 100;
         public bool rainbow, disco, frozen, god, mod;

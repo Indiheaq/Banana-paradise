@@ -10,6 +10,9 @@ namespace Branchbound
         public static readonly string[] FurNames = { "Cocoa", "Honey", "Ink", "Cloud", "Berry", "Sky", "Moss", "Tangerine", "Grape", "Rose", "Solid Gold" };
         public const int GoldFur = 10;
         public const int Hat = 0, Face = 1, Extra = 2, Back = 3, Aura = 4, Hands = 5, Suit = 6, Pet = 7;
+        public const int Gift = 8;   // handed out by the owner, never sold
+        public const int WindSword = 1, ApeBeanie = 2, ShoulderCat = 4, GummyBear = 8;   // bits
+        public static readonly string[] GiftNames = { "Wind Sword", "Ape Beanie", "Shoulder Cat", "Gummy Bear" };
         static readonly int[] fur = { 0x7a4a2a, 0xd9a441, 0x2b2b33, 0xe9e6df, 0xb83250, 0x3d9be9, 0x5b8c3a, 0xf0762b, 0x7b4bc4, 0xf28ab2, 0xffb400 };
         public static Color Fur(int i) { return World.Hex(fur[Mathf.Abs(i) % fur.Length]); }
 
@@ -42,6 +45,7 @@ namespace Branchbound
             }
             foreach (var item in CosmeticBuilder.Items)
             {
+                if (item.category >= Categories.Length) continue;   // gifts are not in the shop
                 while (names[item.category].Count <= item.index) { names[item.category].Add("?"); prices[item.category].Add(0); }
                 names[item.category][item.index] = item.name;
                 prices[item.category][item.index] = item.price;
@@ -59,7 +63,7 @@ namespace Branchbound
         readonly Transform[] shoulderBall = new Transform[2], elbowBall = new Transform[2], wristBall = new Transform[2];
         readonly Transform[] upper = new Transform[2], lower = new Transform[2], hand = new Transform[2];
         bool local;
-        int color, hatId, glassesId, extraId, gearId;
+        int color, hatId, glassesId, extraId, gearId, giftBits;
         bool hasBuddy;
         readonly int[] more = new int[5];   // back, aura, hands, suit, pet
         Color? tint;
@@ -132,12 +136,12 @@ namespace Branchbound
         }
 
         public void SetLook(int furColor, int hatIndex, int glassesIndex, int extraIndex, int ownerGear = 0, bool buddy = false,
-            int back = 0, int aura = 0, int hands = 0, int suit = 0, int pet = 0)
+            int back = 0, int aura = 0, int hands = 0, int suit = 0, int pet = 0, int gifts = 0)
         {
-            bool same = back == more[0] && aura == more[1] && hands == more[2] && suit == more[3] && pet == more[4];
+            bool same = gifts == giftBits && back == more[0] && aura == more[1] && hands == more[2] && suit == more[3] && pet == more[4];
             if (same && furColor == color && hatIndex == hatId && glassesIndex == glassesId && extraIndex == extraId && ownerGear == gearId && buddy == hasBuddy) return;
             color = furColor; hatId = hatIndex; glassesId = glassesIndex; extraId = extraIndex; gearId = ownerGear; hasBuddy = buddy;
-            more[0] = back; more[1] = aura; more[2] = hands; more[3] = suit; more[4] = pet;
+            more[0] = back; more[1] = aura; more[2] = hands; more[3] = suit; more[4] = pet; giftBits = gifts;
             Build();
         }
 
@@ -192,12 +196,13 @@ namespace Branchbound
                 Part(C, head, new Vector3(s * 0.022f, -0.092f, 0.197f), new Vector3(0.048f, 0.008f, 0.008f), Dark,  // smile
                     Quaternion.Euler(0, 0, s * 18));
             }
-            if (hatId == 0)
+            bool beanie = (giftBits & Cosmetics.ApeBeanie) != 0;   // worn instead of your hat
+            if (hatId == 0 && !beanie)
             for (int k = -1; k <= 1; k++)   // hair tuft
                 Part(S, head, new Vector3(k * 0.035f, 0.17f - Mathf.Abs(k) * 0.012f, 0.03f), new Vector3(0.035f, 0.09f, 0.035f), f,
                     Quaternion.Euler(15, 0, -k * 28));
             hat = Group("Hat", head);
-            switch (hatId)
+            switch (beanie ? 0 : hatId)
             {
                 case 1:
                     Part(S, hat, new Vector3(0, 0.12f, 0), new Vector3(0.28f, 0.16f, 0.28f), World.Hex(0xd63a3a));
@@ -243,7 +248,7 @@ namespace Branchbound
                     Part(S, hat, new Vector3(0.11f, -0.1f, 0.18f), Vector3.one * 0.038f, Dark);
                     break;
             }
-            if (OwnerGear.IsOwnerHat(hatId)) OwnerGear.Hat(hat, hatId);
+            if (!beanie && OwnerGear.IsOwnerHat(hatId)) OwnerGear.Hat(hat, hatId);
             glasses = Group("Glasses", head);
             if (glassesId == 1 || glassesId == 2)
             {
@@ -367,12 +372,15 @@ namespace Branchbound
             // Shop cosmetics go on last, so a suit recolours the monkey and never the things it wears.
             // Suits and auras are left off while marked "it", so the mark stays easy to see.
             CosmeticBuilder.Wear(Cosmetics.Suit, tint == null ? more[3] : 0, head, torso, hand, f, skin, local);
-            CosmeticBuilder.Wear(Cosmetics.Hat, hatId, hat, torso, hand, f, skin, local);
+            CosmeticBuilder.Wear(Cosmetics.Hat, beanie ? 0 : hatId, hat, torso, hand, f, skin, local);
             CosmeticBuilder.Wear(Cosmetics.Face, glassesId, glasses, torso, hand, f, skin, local);
             CosmeticBuilder.Wear(Cosmetics.Back, more[0], head, torso, hand, f, skin, local);
             CosmeticBuilder.Wear(Cosmetics.Aura, tint == null ? more[1] : 0, head, torso, hand, f, skin, local);
             CosmeticBuilder.Wear(Cosmetics.Hands, more[2], head, torso, hand, f, skin, local);
             CosmeticBuilder.Wear(Cosmetics.Pet, more[4], head, torso, hand, f, skin, local);
+            for (int g = 0; g < Cosmetics.GiftNames.Length; g++)
+                if ((giftBits & (1 << g)) != 0)
+                    CosmeticBuilder.Wear(Cosmetics.Gift, g + 1, head, torso, hand, f, skin, local);
 
             // Skip shadows for tiny details; with a full room they are not worth the frame time.
             foreach (var r in GetComponentsInChildren<MeshRenderer>())

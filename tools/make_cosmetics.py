@@ -593,6 +593,87 @@ for s in (-1, 1):
         f.rod((0, -.005, 0), (s * (.15 - k * .018), .09 - k * .032, -.004), .034, 'ff8a1f', ends=False)
     f.end()
 
+# ---------------- owner gifts: not sold, only the owner can hand them out ----------------
+GIFT = 8
+def gift(index, name, anchor): return Item(GIFT, index, 0, name, anchor)
+
+# A long sword worn across the back, with wind swirling round the blade.
+sw = gift(1, 'Wind Sword', 'torso')
+tilt = 38
+ax = (-math.sin(math.radians(tilt)), math.cos(math.radians(tilt)), 0)
+def along(d, z=-.2): return (ax[0] * d, ax[1] * d, z)
+sw.rod(along(-.42), along(-.25), .042, '4a2c12')
+sw.S(along(-.45), (.06,) * 3, GOLD, mat='g')
+sw.C(along(-.24), (.19, .034, .05), GOLD, mat='g', rot=(0, 0, tilt))
+sw.C(along(.17), (.062, .78, .016), 'e8f4ff', mat='d', rot=(0, 0, tilt))
+sw.C(along(.17, -.211), (.014, .72, .004), '7fd4ff', mat='e', rot=(0, 0, tilt))
+sw.K(along(.61), (.062, .05, .016), 'e8f4ff', mat='d', rot=(0, 0, tilt))
+sw.group('wind', (0, 0, -.2), tilt)    # children are in the space of the upright group
+for n in range(4):
+    start, height, radius = n * 95, -.14 + n * .2, .12 + (n % 2) * .04
+    def at(i):
+        a = math.radians(start + i * 22)
+        x, y, z = math.sin(a) * radius, height + i * .012, math.cos(a) * radius
+        c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        return (x * c - y * s, x * s + y * c, z)
+    for i in range(9):
+        sw.rod(at(i), at(i + 1), .004 + .013 * math.sin(math.pi * (i + .5) / 9), 'dffaff', mat='e', ends=False)
+sw.S((0, 0, 0), (.34, 1.05, .28), 'bfefff', mat='a', rot=(0, 0, tilt))
+sw.end()
+
+# A green beanie that says APE.
+be = gift(2, 'Ape Beanie', 'head')
+be.D((0, .125, -.005), (.34, .3, .31), '2f9e44')
+be.Y((0, .142, -.005), (.355, .037, .325), '237a34')
+be.S((0, .283, -.005), (.075,) * 3, '237a34')
+LETTERS = {'A': ['010', '101', '111', '101', '101'], 'P': ['110', '101', '110', '100', '100'], 'E': ['111', '100', '110', '100', '111']}
+for li, ch in enumerate('APE'):
+    for row, bits in enumerate(LETTERS[ch]):
+        for col, bit in enumerate(bits):
+            if bit == '1':
+                x = -((li - 1) * .056 + (col - 1) * .0135)    # +x is on the viewer's left
+                a = math.asin(x / .1775)
+                be.C((x, .169 - row * .0135, -.005 + math.cos(a) * .1655), (.0137, .0137, .008), 'ffffff', mat='e', rot=(0, math.degrees(a), 0))
+
+# An orange and white cat sitting on the left shoulder.
+ct = gift(3, 'Shoulder Cat', 'torso')
+ORANGE, WHITE = 'f28a2e', 'fff6ea'
+ct.group('bob', (-.235, .17, .01))
+ct.S((0, .04, -.005), (.13, .14, .12), ORANGE)
+ct.S((0, .028, .035), (.08, .1, .06), WHITE)
+ct.S((0, .15, .012), (.13, .115, .11), ORANGE)
+ct.S((0, .128, .055), (.07, .045, .042), WHITE)
+ct.S((0, .185, .058), (.022, .05, .018), WHITE)
+ct.S((0, .14, .079), (.016, .011, .01), 'ff7f9f')
+for s in (-1, 1):
+    ct.K((s * .045, .215, .008), (.052, .03, .032), ORANGE, rot=(0, 0, -s * 18))
+    ct.K((s * .045, .21, .019), (.028, .02, .016), 'ff9fb5', rot=(0, 0, -s * 18))
+    ct.S((s * .03, .162, .062), (.032, .034, .018), '8be04a')
+    ct.S((s * .03, .162, .071), (.011, .026, .006), '111111')
+    for k in (-1, 0, 1):
+        ct.rod((s * .022, .128 + k * .006, .074), (s * .09, .128 + k * .022, .062), .003, 'ffffff', ends=False)
+    ct.S((s * .033, -.022, .05), (.042, .032, .055), WHITE)
+    ct.S((s * .045, .085, -.045), (.03, .05, .02), 'd96f16', rot=(0, 0, s * 30))
+tail = [(0, -.005, -.055), (-.055, -.015, -.07), (-.1, .02, -.05), (-.11, .09, -.035), (-.085, .14, -.03)]
+ct.chain(tail, [.034, .032, .03, .028], ORANGE)
+ct.S(tail[-1], (.036,) * 3, WHITE)
+ct.end()
+
+# A gummy bear stuck on the left arm, just behind the wrist. Bring it to your mouth to eat it.
+gm = gift(4, 'Gummy Bear', 'handL')
+RED, LIGHT = 'e8243c', 'ff6a7a'
+gm.group('gummy', (0, .075, -.11))
+gm.S((0, -.005, 0), (.062, .072, .042), RED)
+gm.S((0, .048, 0), (.055, .048, .042), RED)
+gm.S((0, .04, .02), (.024, .018, .012), LIGHT)
+for s in (-1, 1):
+    gm.S((s * .02, .072, 0), (.022,) * 3, RED)
+    gm.S((s * .011, .056, .02), (.008,) * 3, '3a0610')
+    gm.S((s * .037, .006, .004), (.026, .036, .026), RED, rot=(0, 0, s * 40))
+    gm.S((s * .024, -.038, .006), (.03, .034, .03), RED)
+gm.S((-.012, .012, .02), (.01, .022, .005), 'ffc2c8', mat='e')
+gm.end()
+
 # ---------------- write the C# ----------------
 CATS = {HATS: 'Hat', FACE: 'Glasses', BACK: 'Back', AURA: 'Aura', HANDS: 'Hands', SUIT: 'Suit', PET: 'Pet'}
 
@@ -604,8 +685,7 @@ def data():
     return '\n'.join(out)
 
 if __name__ == '__main__':
-    assert len(ITEMS) == 50, len(ITEMS)
-    assert len({(i.cat, i.index) for i in ITEMS}) == 50
+    assert len({(i.cat, i.index) for i in ITEMS}) == len(ITEMS)
     path = os.path.join(os.path.dirname(__file__), '..', 'unity', 'Assets', 'MonkeyGame', 'Scripts', 'Player', 'CosmeticData.cs')
     open(path, 'w').write('// Made by tools/make_cosmetics.py. Change the designs there, not here.\nnamespace Branchbound\n{\n'
         '    public static class CosmeticData\n    {\n        public const string Text = @"\n' + data() + '\n";\n    }\n}\n')

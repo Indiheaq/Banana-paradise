@@ -6,7 +6,7 @@ namespace Branchbound
     /// <summary>The in-world menu board: multiplayer, modes, maps, shop, settings and more.</summary>
     public class MenuBoard
     {
-        public enum Page { Main, Online, Join, Create, Lobbies, Play, Shop, Colors, Players, Settings, Name, Server, Help, Owner, OwnerCode, OwnerStyle, OwnerMods, GiveTags, Console, Meeting, ModTools }
+        public enum Page { Main, Online, Join, Create, Lobbies, Play, Shop, Colors, Players, Settings, Name, Server, Help, Owner, OwnerCode, OwnerStyle, OwnerMods, GiveTags, Console, Meeting, ModTools, GiveItems, MyGifts }
 
         static readonly Color Blue = World.Hex(0x2f6fd6), Green = World.Hex(0x1f9d63), Red = World.Hex(0xc8434a),
             Purple = World.Hex(0x7647c4), Gray = World.Hex(0x50566b), Gold = World.Hex(0xc08a12);
@@ -17,7 +17,7 @@ namespace Branchbound
         Page page = Page.Main;
         bool dirty = true;
         string typed = "";
-        int shopCategory, shopPage, tagPage, commandPage, namePage;
+        int shopCategory, shopPage, givePick, tagPage, commandPage, namePage;
         string line = "";
         bool keyboard;
 
@@ -172,6 +172,7 @@ namespace Branchbound
                     Button(2, 3, "Respawn", Gray, () => game.Rig.Respawn());
                     Button(1, 5, "Close", Red, () => root.gameObject.SetActive(false));
                     Button(1, 4, "Meet the Owner", Gold, () => { game.MeetTheOwner(); root.gameObject.SetActive(false); });
+                    if (!game.IsOwner && save.granted != 0) Go(2, 4, "My Gifts", Purple, Page.MyGifts);
                     if (game.IsMod && !game.IsOwner) Go(0, 4, "Mod Tools", Blue, Page.ModTools);
                     Go(2, 5, "Owner", Gold, game.IsOwner ? Page.Owner : Page.OwnerCode);
                     break;
@@ -194,7 +195,7 @@ namespace Branchbound
                     Go(2, 3, "Commands", Red, Page.Console);
                     Go(1, 5, "Meeting", Gold, Page.Meeting);
                     Go(2, 5, "Owner Style", Gold, Page.OwnerStyle);
-                    Text(-0.4f, "Fly: trigger / hold screen / Space");
+                    Go(1, 4, "Give Items", Gold, Page.GiveItems);
                     Back(Page.Main);
                     break;
 
@@ -221,7 +222,8 @@ namespace Branchbound
                     {
                         if (OwnerGear.IsOwnerHat(save.hat)) save.hat = 0;
                         save.gear = 0;
-                        save.ownerTag = false;
+                        save.ownerTag = save.coOwnerTag = save.apeTag = save.modelerTag = false;
+                        save.gifts = 0;
                         game.ProfileChanged();
                     });
                     Back(Page.Owner);
@@ -241,9 +243,54 @@ namespace Branchbound
                     Button(1, 1, save.testerTag ? "Tester Tag: On" : "Tester Tag: Off", save.testerTag ? Green : Gray,
                         () => { save.testerTag = !save.testerTag; game.ProfileChanged(); });
                     Button(1, 2, "Go Undercover", Red,
-                        () => { save.ownerTag = save.creatorTag = save.testerTag = false; game.ProfileChanged(); });
+                        () => { save.ownerTag = save.creatorTag = save.testerTag = save.coOwnerTag = save.apeTag = save.modelerTag = false; game.ProfileChanged(); });
                     Button(1, 3, "Tester Hammer", Green, () => game.Owner.Equip(3));
                     Back(Page.Owner);
+                    break;
+
+                case Page.GiveItems:
+                    if (!game.IsOwner) { Title("OWNER ONLY"); Back(Page.Main); break; }
+                    Title("GIVE ITEMS");
+                    // Entry 0 is yourself; the rest are the other players in the room.
+                    var targets = new System.Collections.Generic.List<int>(game.Others.All.Keys);
+                    givePick %= targets.Count + 1;
+                    bool me = givePick == 0;
+                    var them = me ? null : game.Others.All[targets[givePick - 1]].profile;
+                    Button(1, 0, "To: " + (me ? "Me" : them.name), Gold, () => givePick++);
+                    string[] tagNames = { "Co-Owner", "Absolute Ape", "Modeler" };
+                    for (int i = 0; i < 7; i++)
+                    {
+                        int k = i;
+                        string label = k < 4 ? Cosmetics.GiftNames[k] : tagNames[k - 4];
+                        bool has;
+                        if (k < 4) has = ((me ? save.gifts : them.granted) & (1 << k)) != 0;
+                        else if (me) has = k == 4 ? save.coOwnerTag : k == 5 ? save.apeTag : save.modelerTag;
+                        else has = (them.flags & (64 << (k - 4))) != 0;
+                        Button(k % 3, 1 + k / 3, label, has ? Green : Gray, () =>
+                        {
+                            if (!me) { game.OwnerAction(them.id, false, false, k < 4 ? 1024 << k : 64 << (k - 4)); return; }
+                            if (k < 4) save.gifts ^= 1 << k;
+                            else if (k == 4) save.coOwnerTag = !save.coOwnerTag;
+                            else if (k == 5) save.apeTag = !save.apeTag;
+                            else save.modelerTag = !save.modelerTag;
+                            game.ProfileChanged();
+                        });
+                    }
+                    Back(Page.Owner);
+                    break;
+
+                case Page.MyGifts:
+                    Title("MY GIFTS");
+                    int slot = 0;
+                    for (int i = 0; i < Cosmetics.GiftNames.Length; i++)
+                    {
+                        int bit = 1 << i;
+                        if ((save.granted & bit) == 0) continue;
+                        Button(slot % 3, slot / 3, Cosmetics.GiftNames[i], (save.giftsOff & bit) == 0 ? Green : Gray,
+                            () => { save.giftsOff ^= bit; game.ProfileChanged(); });
+                        slot++;
+                    }
+                    Back(Page.Main);
                     break;
 
                 case Page.GiveTags:
